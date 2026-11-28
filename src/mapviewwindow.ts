@@ -79,6 +79,58 @@ export function mapToCanvasCoordinates(latitude : number, longitude : number, cl
     return coords;
 }
 
+// akin to previous function, but to convert paths with points correctly connected
+// may include points outside the "clip" range if part of a path with at least one point in range
+export function mapToCanvasPath(points : {latitude : number, longitude : number}[], clip = 1) : CanvasCoord[][]{
+    if(points.length < 1)
+        return [];
+
+    const paths : CanvasCoord[][] = [];
+    const box = viewBox();
+
+    const clipWest = normalizeLongitude(box.west - box.width * (clip - 1) / 2);
+    const clipLeft = -canvasWidth * (clip - 1) / 2;
+    const clipRight = canvasWidth * (clip + 1) / 2;
+
+    // raw differences between the longitude of the start point of a path and its westernmost and easternmost points
+    let deltaWest = 0, deltaEast = 0;
+    // longitude of easternmost point
+    let longEast = normalizeLongitude(points[0].longitude);
+    // deltas of the canvas x-coordinate for each point on the path
+    const xDeltas = [0];
+    const yValues = [canvasHeight * (box.north - points[0].latitude) / box.height];
+    for(let i=1, accum=0; i<points.length; i++){
+        const curLong = normalizeLongitude(points[i].longitude);
+        const delta = normalizeLongitude(curLong - normalizeLongitude(points[i-1].longitude));
+        accum += delta;
+        if(accum < deltaWest)
+            deltaWest = accum;
+        if(accum > deltaEast){
+            deltaEast = accum;
+            longEast = curLong;
+        }
+        xDeltas.push(canvasWidth * accum / box.width);
+        yValues.push(canvasHeight * (box.north - points[i].latitude) / box.height);
+    }
+
+    const leftmostPathRightBound = clipLeft + canvasWidth * mod(longEast - clipWest, 2 * LONGITUDE_MAX) / box.width;
+    const leftmostPathStartX = leftmostPathRightBound - canvasWidth * deltaEast / box.width;
+
+    for(
+        let pathStartX = leftmostPathStartX;
+        pathStartX - canvasWidth * deltaWest / box.width < clipRight;
+        pathStartX += 2 * LONGITUDE_MAX / box.width * canvasWidth
+    ){
+        const path: CanvasCoord[] = [];
+        for(let i=0; i<points.length; i++){
+            path.push({x: pathStartX + xDeltas[i], y: yValues[i]});
+        }
+        paths.push(path);
+    }
+
+    return paths;
+}
+
 // controls
 export function changeZoom(v : number, anchorX? : number, anchorY? : number){
     let box0 = viewBox();
