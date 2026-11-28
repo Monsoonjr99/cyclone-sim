@@ -128,7 +128,7 @@ export function anchorStormIconRotation(key : object, omega : number, time : num
 }
 
 const trackDot = new Path2D();
-trackDot.arc(0, 0, 1/5, 0, 2 * Math.PI);
+trackDot.arc(0, 0, 1/12, 0, 2 * Math.PI);
 
 export function drawTrack(ctx: CanvasRenderingContext2D, trackPoints: {
     x: number,
@@ -138,7 +138,7 @@ export function drawTrack(ctx: CanvasRenderingContext2D, trackPoints: {
     ctx.save();
 
     ctx.scale(size, size);
-    ctx.lineWidth = 0.1;
+    ctx.lineWidth = 0.05;
     ctx.lineCap = 'round';
 
     for(let i=0; i<trackPoints.length; i++){

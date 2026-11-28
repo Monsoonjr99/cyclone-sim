@@ -1,12 +1,12 @@
 import * as canvas from "./canvas";
-import {anchorStormIconRotation, drawStormIcon} from "./drawing";
+import {anchorStormIconRotation, drawStormIcon, drawTrack} from "./drawing";
 import * as viewer from "./mapviewwindow";
 import { getMaps } from "./worldmap";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
 import { simulationState_test, simulation_test, TestStorm, randomSpawn_test, init as initSimulation } from "./simulation";
 import doDebugCmd from "./debug-cmd";
 
-const VERSION = "Alpha v1.0";
+const VERSION = "Alpha v1.1";
 
 
 let mapImage : HTMLImageElement;
@@ -49,6 +49,46 @@ canvas.setDraw((ctx, time)=>{
         viewer.drawMap(ctx, mapImage);
         const mousePos = canvas.getMousePos();
         const mouseCoord = viewer.canvasToMapCoordinate(mousePos.x, mousePos.y);
+
+        // test for map-to-canvas path coordinate conversion and track drawing
+        const myTestTrack = [
+            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
+            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
+            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
+            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
+            {latitude: 22.2, longitude: -96.3, color: "rgb(130,130,240)"},
+            {latitude: 22.3, longitude: -96.1, color: "rgb(130,130,240)"},
+            {latitude: 22.2, longitude: -96.0, color: "rgb(130,130,240)"},
+            {latitude: 22.0, longitude: -96.0, color: "rgb(130,130,240)"},
+            {latitude: 21.9, longitude: -95.7, color: "rgb(20,20,230)"},
+            {latitude: 21.7, longitude: -95.3, color: "rgb(20,20,230)"},
+            {latitude: 21.9, longitude: -94.6, color: "rgb(20,230,20)"},
+            {latitude: 22.2, longitude: -93.9, color: "rgb(20,230,20)"},
+            {latitude: 22.5, longitude: -93.3, color: "rgb(20,230,20)"},
+            {latitude: 22.7, longitude: -92.3, color: "rgb(20,230,20)"},
+            {latitude: 23.1, longitude: -91.5, color: "rgb(230,230,20)"},
+            {latitude: 23.4, longitude: -90.6, color: "rgb(230,230,20)"},
+            {latitude: 23.9, longitude: -89.8, color: "rgb(230,230,20)"},
+            {latitude: 24.8, longitude: -89.0, color: "rgb(240,170,20)"},
+            {latitude: 25.8, longitude: -88.4, color: "rgb(240,170,20)"},
+            {latitude: 27.0, longitude: -87.6, color: "rgb(240,20,20)"},
+            {latitude: 28.5, longitude: -87.1, color: "rgb(240,20,20)"},
+            {latitude: 30.2, longitude: -86.6, color: "rgb(240,170,20)"},
+            {latitude: 31.4, longitude: -86.5, color: "rgb(130,130,240)"},
+            {latitude: 32.3, longitude: -86.7, color: "rgb(220,220,220)"},
+            {latitude: 33.2, longitude: -87.1, color: "rgb(220,220,220)"},
+            {latitude: 34.4, longitude: -87.0, color: "rgb(220,220,220)"},
+            {latitude: 34.8, longitude: -86.9, color: "rgb(220,220,220)"},
+            {latitude: 37.3, longitude: -84.8, color: "rgb(220,220,220)"},
+        ];
+        const canvasPathList = viewer.mapToCanvasPath(myTestTrack, 1.5);
+        for(let path of canvasPathList){
+            const track = path.map((v, i)=>{
+                return {x: v.x, y: v.y, color: myTestTrack[i].color};
+            });
+            drawTrack(ctx, track, iconSize());
+        }
+
         for(let i = 0; i < simulationState_test.length; i++){
             const coords = viewer.mapToCanvasCoordinates(simulationState_test[i].latitude, simulationState_test[i].longitude, 1.5);
             const symbol = (()=>{

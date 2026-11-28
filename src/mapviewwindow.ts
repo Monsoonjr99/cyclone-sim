@@ -118,7 +118,7 @@ export function mapToCanvasPath(points : {latitude : number, longitude : number}
 
     for(
         let pathStartX = leftmostPathStartX;
-        pathStartX - canvasWidth * deltaWest / box.width < clipRight;
+        pathStartX + canvasWidth * deltaWest / box.width < clipRight;
         pathStartX += 2 * LONGITUDE_MAX / box.width * canvasWidth
     ){
         const path: CanvasCoord[] = [];
