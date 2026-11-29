@@ -3,7 +3,7 @@ import {anchorStormIconRotation, drawStormIcon, drawTrack} from "./drawing";
 import * as viewer from "./mapviewwindow";
 import { getMaps } from "./worldmap";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
-import { simulationState_test, simulation_test, TestStorm, randomSpawn_test, init as initSimulation } from "./simulation";
+import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation";
 import doDebugCmd from "./debug-cmd";
 
 const VERSION = "Alpha v1.1";
@@ -50,73 +50,62 @@ canvas.setDraw((ctx, time)=>{
         const mousePos = canvas.getMousePos();
         const mouseCoord = viewer.canvasToMapCoordinate(mousePos.x, mousePos.y);
 
-        // test for map-to-canvas path coordinate conversion and track drawing
-        const myTestTrack = [
-            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
-            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
-            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
-            {latitude: 22.0, longitude: -96.5, color: "rgb(130,130,240)"},
-            {latitude: 22.2, longitude: -96.3, color: "rgb(130,130,240)"},
-            {latitude: 22.3, longitude: -96.1, color: "rgb(130,130,240)"},
-            {latitude: 22.2, longitude: -96.0, color: "rgb(130,130,240)"},
-            {latitude: 22.0, longitude: -96.0, color: "rgb(130,130,240)"},
-            {latitude: 21.9, longitude: -95.7, color: "rgb(20,20,230)"},
-            {latitude: 21.7, longitude: -95.3, color: "rgb(20,20,230)"},
-            {latitude: 21.9, longitude: -94.6, color: "rgb(20,230,20)"},
-            {latitude: 22.2, longitude: -93.9, color: "rgb(20,230,20)"},
-            {latitude: 22.5, longitude: -93.3, color: "rgb(20,230,20)"},
-            {latitude: 22.7, longitude: -92.3, color: "rgb(20,230,20)"},
-            {latitude: 23.1, longitude: -91.5, color: "rgb(230,230,20)"},
-            {latitude: 23.4, longitude: -90.6, color: "rgb(230,230,20)"},
-            {latitude: 23.9, longitude: -89.8, color: "rgb(230,230,20)"},
-            {latitude: 24.8, longitude: -89.0, color: "rgb(240,170,20)"},
-            {latitude: 25.8, longitude: -88.4, color: "rgb(240,170,20)"},
-            {latitude: 27.0, longitude: -87.6, color: "rgb(240,20,20)"},
-            {latitude: 28.5, longitude: -87.1, color: "rgb(240,20,20)"},
-            {latitude: 30.2, longitude: -86.6, color: "rgb(240,170,20)"},
-            {latitude: 31.4, longitude: -86.5, color: "rgb(130,130,240)"},
-            {latitude: 32.3, longitude: -86.7, color: "rgb(220,220,220)"},
-            {latitude: 33.2, longitude: -87.1, color: "rgb(220,220,220)"},
-            {latitude: 34.4, longitude: -87.0, color: "rgb(220,220,220)"},
-            {latitude: 34.8, longitude: -86.9, color: "rgb(220,220,220)"},
-            {latitude: 37.3, longitude: -84.8, color: "rgb(220,220,220)"},
-        ];
-        const canvasPathList = viewer.mapToCanvasPath(myTestTrack, 1.5);
-        for(let path of canvasPathList){
-            const track = path.map((v, i)=>{
-                return {x: v.x, y: v.y, color: myTestTrack[i].color};
-            });
-            drawTrack(ctx, track, iconSize());
+        function getSymbol(wind: number){
+            let val = 'D';
+            for(let t of [
+                {threshold: 35, val: 'S'},
+                {threshold: 65, val: '1'},
+                {threshold: 85, val: '2'},
+                {threshold: 100, val: '3'},
+                {threshold: 115, val: '4'},
+                {threshold: 140, val: '5'},
+            ]){
+                if(wind >= t.threshold)
+                    val = t.val;
+                else
+                    break;
+            }
+            return val;
+        }
+
+        const colorScale : {[k: string]: string} = {
+            'D': 'rgb(20,20,230)',
+            'S': 'rgb(20,230,20)',
+            '1': 'rgb(230,230,20)',
+            '2': 'rgb(240,170,20)',
+            '3': 'rgb(240,20,20)',
+            '4': 'rgb(250,40,250)',
+            '5': 'rgb(250,140,250)'
+        };
+
+        function drawTestStormTrack(testStorm: TestStorm){
+            let record: TestStormRecord[];
+            if(simulationRecord_test.has(testStorm)){
+                record = <TestStormRecord[]>simulationRecord_test.get(testStorm);
+                const trackPathsOnCanvas = viewer.mapToCanvasPath(record, 1.5);
+                for(let trackPath of trackPathsOnCanvas){
+                    const trackToDraw = trackPath.map((v, j)=>{
+                        const symbol = getSymbol(record[j].wind);
+                        const color = colorScale[symbol];
+                        return {x: v.x, y: v.y, color};
+                    });
+                    drawTrack(ctx, trackToDraw, iconSize());
+                }
+            }
+        }
+
+        if(selectedStorm !== undefined)
+            drawTestStormTrack(selectedStorm);
+        else{
+            for(let i = 0; i < simulationState_test.length; i++){
+                drawTestStormTrack(simulationState_test[i]);
+            }
         }
 
         for(let i = 0; i < simulationState_test.length; i++){
             const coords = viewer.mapToCanvasCoordinates(simulationState_test[i].latitude, simulationState_test[i].longitude, 1.5);
-            const symbol = (()=>{
-                let val = 'D';
-                for(let t of [
-                    {threshold: 35, val: 'S'},
-                    {threshold: 65, val: '1'},
-                    {threshold: 85, val: '2'},
-                    {threshold: 100, val: '3'},
-                    {threshold: 115, val: '4'},
-                    {threshold: 140, val: '5'},
-                ]){
-                    if(simulationState_test[i].wind >= t.threshold)
-                        val = t.val;
-                    else
-                        break;
-                }
-                return val;
-            })();
-            const color = ({
-                'D': 'rgb(20,20,230)',
-                'S': 'rgb(20,230,20)',
-                '1': 'rgb(230,230,20)',
-                '2': 'rgb(240,170,20)',
-                '3': 'rgb(240,20,20)',
-                '4': 'rgb(250,40,250)',
-                '5': 'rgb(250,140,250)'
-            })[symbol];
+            const symbol = getSymbol(simulationState_test[i].wind);
+            const color = colorScale[symbol];
             const desLabel = (()=>{
                 if(simulationState_test[i].name !== undefined)
                     return <string>simulationState_test[i].name;
@@ -159,9 +148,9 @@ canvas.setDraw((ctx, time)=>{
 
         if(running){
             let elapsedTicksSinceLastUpdate = Math.floor((time - lastUpdate) / TICK_FRAME_DELAY);
-            setLiveTick(liveTick + elapsedTicksSinceLastUpdate);
             lastUpdate += elapsedTicksSinceLastUpdate * TICK_FRAME_DELAY;
-            simulation_test(elapsedTicksSinceLastUpdate);
+            simulation_test(elapsedTicksSinceLastUpdate, liveTick);
+            setLiveTick(liveTick + elapsedTicksSinceLastUpdate);
             if(selectedStorm && simulationState_test.includes(selectedStorm))
                 viewer.focus(selectedStorm.latitude, selectedStorm.longitude);
         }

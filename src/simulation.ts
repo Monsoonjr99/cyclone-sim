@@ -40,7 +40,14 @@ export interface TestStorm{
     name? : string;
 }
 
+export interface TestStormRecord{
+    latitude : number;
+    longitude : number;
+    wind : number;
+}
+
 export let simulationState_test : TestStorm[] = [];
+export let simulationRecord_test : WeakMap<TestStorm, TestStormRecord[]> = new WeakMap();
 let latestStormNumeral = 0;
 let latestNameIndex = 0;
 
@@ -116,10 +123,11 @@ export function randomSpawn_test(){
 }
 
 // test "simulation"
-export function simulation_test(iterations: number){
+export function simulation_test(iterations: number, initTick: number){
     if(!isReady()) return;
 
     for(let i = 0; i < iterations; i++){
+        const tick = initTick + i;
         for(let j = simulationState_test.length - 1; j >= 0; j--){
             const testStorm = simulationState_test[j];
             const newPos = GeoCoordinate.addMovement(testStorm, testStorm.motion);
@@ -151,6 +159,17 @@ export function simulation_test(iterations: number){
                 testStorm.name = "Collin";
             if(testStorm.wind <= 8.75)
                 simulationState_test.splice(j, 1);
+
+            if(tick % 6 === 0){
+                let record: TestStormRecord[];
+                if(simulationRecord_test.has(testStorm))
+                    record = <TestStormRecord[]>simulationRecord_test.get(testStorm);
+                else{
+                    record = [];
+                    simulationRecord_test.set(testStorm, record);
+                }
+                record.push({latitude: testStorm.latitude, longitude: testStorm.longitude, wind: testStorm.wind});
+            }
         }
         if(Math.random() < 0.01)
             randomSpawn_test();
