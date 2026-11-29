@@ -9,6 +9,19 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.1 (2026-11-29)
+
+* Added tracks
+    * These tracks have dots
+    * Currently last for the duration of a test storm then immediately disappear
+    * When a storm is selected, only the selected storm's track is shown
+* Added the debug tray
+    * A basic command line for running Cyclone Simulator debug commands
+    * Accessed via the "/" keybind
+    * Currently in a very preliminary state
+    * Use "help" command for details
+* Some under-the-hood HTML/CSS changes
+
 ## Alpha v1.0 (2026-11-20)
 
 * Initial release of the new edition of Cyclone Simulator, a ground-up rewrite in Typescript, as Cyclone Simulator Alpha
