@@ -282,7 +282,7 @@ const debugTrayOut = <HTMLUListElement>document.querySelector('.cmd-line-out ul'
 
 // Use raw keycode (e.code) for all regular keybinds
 document.body.addEventListener('keydown', e=>{
-    if(e.target instanceof Element && e.target.matches('input[type="text"]'))
+    if(e.target === debugCmdLine)
         return;
 
     if(e.code === "Space"){
