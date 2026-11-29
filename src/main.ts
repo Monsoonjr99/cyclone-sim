@@ -280,13 +280,12 @@ const debugTray = <HTMLDivElement>document.querySelector('#debug-tray');
 const debugTrayOutBox = <HTMLDivElement>document.querySelector('.cmd-line-out');
 const debugTrayOut = <HTMLUListElement>document.querySelector('.cmd-line-out ul');
 
-// Use user keyboard layout (e.key) for function/modifier keys
-// Use raw keycode (e.code) for all regular keys
+// Use raw keycode (e.code) for all regular keybinds
 document.body.addEventListener('keydown', e=>{
     if(e.target instanceof Element && e.target.matches('input[type="text"]'))
         return;
 
-    if(e.key === " "){
+    if(e.code === "Space"){
         togglePause();
     }else if(e.code === "ArrowUp" && !debugTray.classList.contains(COLLAPSED)){
         debugCmdLine.focus();
@@ -303,8 +302,9 @@ document.body.addEventListener('keydown', e=>{
 
 let prevCmd = '';
 
+// Use user keyboard layout (e.key) for debug tray keybinds
 debugCmdLine.addEventListener('keydown', e=>{
-    if(e.code === "ArrowUp"){
+    if(e.key === "ArrowUp"){
         debugCmdLine.value = prevCmd;
         e.preventDefault();
         return;
