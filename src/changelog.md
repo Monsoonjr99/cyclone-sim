@@ -9,6 +9,10 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.1.1 (2026-11-29)
+
+* Fixed bug where pressing space with the debug tray command line focused would toggle pause instead of typing a space character as expected
+
 ## Alpha v1.1 (2026-11-29)
 
 * Added tracks
