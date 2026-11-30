@@ -21,18 +21,17 @@ Cyclone Simulator is hosted on Github Pages and you can access it right now from
 ### Cyclone Simulator Classic
 
 * Switch to `v0-primary` branch
-* Host a local web server, such as http-server (`npm install -g http-server`)
-* Access from `localhost` in a web browser (port `:8080` for http-server)
+* Host a local web server
+    * As Classic does not use npm, an external web server of your choice is necessary (e.g. http-server (`npm install -g http-server`))
+    * Port `:1234` recommended (e.g. `http-server -p 1234`)
+* Access from `localhost:1234` in a web browser
 
 ### Cyclone Simulator Alpha
 
 * Switch to `v1-primary` branch (you may be here already)
     * Alternatively `v1-dev` for the latest changes
 * Run `npm install`
-* Run `npm run start` to start the ParcelJS dev server
-    * Alternatively `npm run build` for a production build, though extra steps are required:
-        * create the nested subdirectory `cyclone-sim/alpha` inside `/dist`
-        * move the build artifacts to the `cyclone-sim/alpha` subdirectory
-        * host a web server (such as http-server) from `/dist` (NOT from `/dist/cyclone-sim/alpha`, it must be the parent directory)
-* Access from `localhost` in a web browser (port `:1234` for ParcelJS dev server)
-    * Append `/cyclone-sim/alpha` to URL if using a production build (after port `:8080` if using http-server)
+* Run `npm run start` to start the ParcelJS dev server on port `:1234`
+    * Alternatively `npm run build` for a production build, then `npm run test` once that finishes to start http-server on port `:1234`
+* Access from `localhost:1234` in a web browser
+    * Append `/cyclone-sim/alpha` to URL if using a production build

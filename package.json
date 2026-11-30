@@ -6,7 +6,8 @@
   "scripts": {
     "start": "parcel serve src/index.html",
     "build": "parcel build src/index.html",
-    "clean": "rm dist/* && rm .parcel-cache/*"
+    "clean": "rm -rf dist/ && rm .parcel-cache/*",
+    "test": "mkdir -p dist/cyclone-sim/alpha ; mv dist/* dist/cyclone-sim/alpha/ ; http-server -p 1234 dist/"
   },
   "targets": {
     "default": {
@@ -32,6 +33,7 @@
   "devDependencies": {
     "@parcel/transformer-image": "^2.16.4",
     "@types/luxon": "^3.7.6",
+    "http-server": "^14.1.1",
     "parcel": "^2.16.4"
   },
   "dependencies": {
