@@ -177,7 +177,7 @@ canvas.handleClick((x, y)=>{
         }else{
             let stormIconClicked = false;
             for(let storm of simulationState_test){
-                let XY = viewer.mapToCanvasCoordinates(storm.latitude, storm.longitude);
+                let XY = viewer.mapToCanvasCoordinates(storm.latitude, storm.longitude, 1.5);
                 for(let c of XY){
                     if(Math.hypot(x - c.x, y - c.y) < iconSize() / 2){
                         if(selectedStorm === storm)
