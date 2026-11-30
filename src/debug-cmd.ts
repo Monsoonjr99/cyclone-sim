@@ -1,4 +1,4 @@
-import { simulationState_test } from './simulation';
+import { simulationState_test, TestStorm } from './simulation';
 
 export default function(cmd: string){
     if(/^\//.test(cmd))
@@ -74,19 +74,48 @@ function parseCmd(tokenList: Token[]){
 const Commands: {[key: string]: (args: Token[])=>string} = {};
 
 Commands.nuke = function(args: Token[]){
-    if(args.length > 0 && args[0].type !== TokenType.Number)
-        return `ERR - Unexpected argument of type "${TokenType[args[0].type]}" for cmd "nuke"; expected "Number"`;
-    if(args.length > 1)
-        return `ERR - Unexpected argument "${args[1].val}" #2 for cmd "nuke"; expected 1 argument`;
+    if(args.length > 2)
+        return `ERR - Unexpected argument "${args[1].val}" #3 for cmd "nuke"; expected 0-2 arguments`;
+
+    let nukeAmt = 100 + Math.random() * 400;
+    let seek: string | undefined;
+    let quoted = false;
+    for(let t of args){
+        if(t.type === TokenType.Number)
+            nukeAmt = parseFloat(t.val);
+        else if(t.type === TokenType.Word)
+            seek = t.val;
+        else if([TokenType.DoubleQuote, TokenType.SingleQuote].includes(t.type)){
+            seek = t.val.slice(1, -1);
+            quoted = true;
+        }else
+            return `ERR - Unexpected argument of type "${TokenType[t.type]}" for cmd "nuke"; expected "Word | Number | DoubleQuote | SingleQuote"`;
+    }
 
     if(simulationState_test.length > 0){
-        let target = simulationState_test[Math.floor(Math.random()*simulationState_test.length)];
-        let nukeAmt = 100 + Math.random() * 400;
-        if(args.length > 0)
-            nukeAmt = parseFloat(args[0].val);
+        let target: TestStorm;
+        if(seek !== undefined){
+            let found: TestStorm | undefined;
+            for(let s of simulationState_test){
+                if(
+                   quoted ? (
+                       (s.name !== undefined && s.name === seek) ||
+                       (s.numeral !== undefined && s.numeral.toString().padStart(3, "0") === seek)
+                   ) :
+                   (s.name !== undefined && s.name.toLowerCase() === seek.toLowerCase())
+                  )
+                    found = s;
+            }
+            if(!found)
+                return "Nuked 0 storms";
+
+            target = found;
+        }else
+            target = simulationState_test[Math.floor(Math.random()*simulationState_test.length)];
+
         target.mountainShredded = false;
         target.wind += nukeAmt;
-        return `Nuked storm #${target.numeral || "NULL"}${target.name !== undefined ? " (\"" + target.name + "\")" : ""} by ${Math.round(nukeAmt)} kt`;
+        return `Nuked storm #${target.numeral !== undefined ? target.numeral.toString().padStart(3, "0") : "NULL"}${target.name !== undefined ? " (\"" + target.name + "\")" : ""} by ${Math.round(nukeAmt)} kt`;
     }else
         return "Nuked 0 storms";
 }
@@ -104,5 +133,24 @@ Commands.collapse = function(args: Token[]){
 }
 
 Commands.help = function(args: Token[]){
+    if(args[0] !== undefined){
+        if(args[0].type !== TokenType.Word)
+            return `ERR - Unexpected argument of type "${TokenType[args[0].type]}" for cmd "help"; expected "Word"`;
+
+        switch(args[0].val){
+            case 'help':
+                return "help - shows debug tray help\nUsage: help [<cmd>]";
+            case 'clear':
+                return "clear - clears the debug tray output\nUsage: clear";
+            case 'collapse':
+                return "collapse - collapses the debug tray\nUsage: collapse";
+            case 'nuke':
+                return "nuke - ???\nUsage: nuke [<stormname>] [<amount>]";
+        }
+    }
     return "Early debug tray test; very preliminary and expect things to change:\nhelp - shows debug tray help\nclear - clears the debug tray output\ncollapse - collapses the debug tray\nnuke - ???";
 }
+
+// Commands['dump-tokens'] = function(args: Token[]){
+//     return `TOKENS - ${JSON.stringify(args)}`;
+// }
