@@ -9,6 +9,13 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.1.2 (2026-11-30)
+
+* Fixed not being able to select storms when the center of their icon is just off the edge of the canvas
+* `help` debug command can now display help for a specific command passed as an argument
+* `nuke` debug command can now select a specific storm by name or number
+    * Use a quoted number to select a storm; an unquoted number is a wind speed amount to increase by
+
 ## Alpha v1.1.1 (2026-11-29)
 
 * Fixed bug where pressing space with the debug tray command line focused would toggle pause instead of typing a space character as expected

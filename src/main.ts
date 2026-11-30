@@ -6,7 +6,7 @@ import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
 import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation";
 import doDebugCmd from "./debug-cmd";
 
-const VERSION = "Alpha v1.1.1";
+const VERSION = "Alpha v1.1.2";
 
 
 let mapImage : HTMLImageElement;
