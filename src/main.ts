@@ -176,7 +176,7 @@ canvas.handleClick((x, y)=>{
             spawnModeButton.innerText = 'Spawn';
         }else{
             let stormIconClicked = false;
-            for(let storm of simulationState_test){
+            for(let storm of simulationState_test.toReversed()){
                 let XY = viewer.mapToCanvasCoordinates(storm.latitude, storm.longitude, 1.5);
                 for(let c of XY){
                     if(Math.hypot(x - c.x, y - c.y) < iconSize() / 2){
