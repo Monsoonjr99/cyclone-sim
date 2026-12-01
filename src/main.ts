@@ -3,7 +3,7 @@ import {anchorStormIconRotation, drawStormIcon, drawTrack} from "./drawing";
 import * as viewer from "./mapviewwindow";
 import { getMaps } from "./worldmap";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
-import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation";
+import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation-test";
 import doDebugCmd from "./debug-cmd";
 import { zeroPad } from "./util";
 

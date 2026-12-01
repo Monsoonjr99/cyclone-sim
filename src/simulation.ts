@@ -1,207 +1,182 @@
-import { RAD_TO_DEG } from './util';
-// import { getMaps } from './worldmap';
-import { GeoCoordinate } from './geocoordinate';
+const SYNOPTIC_POINT_HOURS = 6;
 
-interface EnvData{
-    mapData: ImageData;
-}
+// use sequential numerical entity IDs for now
+// may replace with UUID generator
+type EntityID = number;
+let entityIdCounter: EntityID = 0;
 
-let envData: EnvData;
+type EntityVector = number[];
 
-// (async ()=>{
-//     let mapData_ = (await getMaps()).mapData;
-//     if(mapData_ !== null){
-//         mapData = mapData_;
-//         ready = true;
-//     }else
-//         console.error("Map data failed to load");
-// })();
+// An entity represents any physical component of a simulation with
+// numerical values that are actively modified by each simulation step.
+// Entities are implemented as immutable entity states within a raw
+// simulation state, each with a unique ID for continuity and a type
+// refering to an entity specification.
+// Active storm systems' physical states are entities, though entities
+// may also include more abstract features of the environment.
+class EntityState{
+    readonly id: EntityID;
+    readonly type: number;
+    readonly vector: EntityVector;
 
-export function init(envData_: EnvData){
-    envData = envData_;
-}
-
-function isReady(){
-    if(!envData){
-        console.error('simulation envData not initialized');
-        return false;
-    }
-    return true;
-}
-
-export interface TestStorm{
-    latitude : number;
-    longitude : number;
-    sh : boolean;
-    wind : number;
-    mountainShredded? : boolean;
-    motion: {x : number, y : number};
-    numeral? : number;
-    name? : string;
-}
-
-export interface TestStormRecord{
-    latitude : number;
-    longitude : number;
-    wind : number;
-}
-
-export let simulationState_test : TestStorm[] = [];
-export let simulationRecord_test : WeakMap<TestStorm, TestStormRecord[]> = new WeakMap();
-let latestStormNumeral = 0;
-let latestNameIndex = 0;
-
-const nameList_test = [
-    "Able",
-    "Baker",
-    "Charlie",
-    "Dog",
-    "Easy",
-    "Fox",
-    "George",
-    "How",
-    "Item",
-    "Jig",
-    "King",
-    "Love",
-    "Mike",
-    "Nan",
-    "Oboe",
-    "Peter",
-    "Queen",
-    "Roger",
-    "Sugar",
-    "Tare",
-    "Uncle",
-    "Victor",
-    "William",
-    "Xray",
-    "Yoke",
-    "Zebra"
-];
-
-function getLand_test(mapData : ImageData, latitude : number, longitude : number){
-    // if(!ready) return 0;
-
-    const x = Math.floor(mapData.width * (longitude + 180) / 360);
-    const y = Math.floor(mapData.height * (-latitude + 90) / 180);
-    const greenChannel = 1;
-    const redChannel = 0;
-    const isLand = mapData.data[4 * (mapData.width * y + x) + greenChannel];
-    const elevation = mapData.data[4 * (mapData.width * y + x) + redChannel];
-    if(elevation >= 50)
-        return 2;
-    else if(isLand > 0)
-        return 1;
-    else
-        return 0;
-}
-
-export function randomSpawn_test(){
-    if(!isReady()) return;
-
-    let sanity = 10000;
-    let lat: number;
-    let long: number;
-    do{
-        lat = Math.asin(Math.random() * 2 - 1) * RAD_TO_DEG;
-        long = Math.random() * 360 - 180;
-        sanity--;
-    }while(getLand_test(envData.mapData, lat, long) > 0 && sanity > 0);
-    const dir = Math.random() * 2 * Math.PI;
-    simulationState_test.push({
-        latitude: lat,
-        longitude: long,
-        sh: lat < 0,
-        wind: 25 + Math.random() * 15,
-        motion: {
-            x: 12 * Math.cos(dir),
-            y: 12 * Math.sin(dir)
-        },
-        numeral: latestStormNumeral++
-    });
-}
-
-// test "simulation"
-export function simulation_test(iterations: number, initTick: number){
-    if(!isReady()) return;
-
-    for(let i = 0; i < iterations; i++){
-        const tick = initTick + i;
-        for(let j = simulationState_test.length - 1; j >= 0; j--){
-            const testStorm = simulationState_test[j];
-            const newPos = GeoCoordinate.addMovement(testStorm, testStorm.motion);
-            const newDir = Math.PI / 2 - GeoCoordinate.directionToward(newPos, testStorm) * Math.PI / 180 + Math.PI;
-            const oldDir = Math.atan2(testStorm.motion.y, testStorm.motion.x);
-            testStorm.latitude = newPos.latitude;
-            testStorm.longitude = newPos.longitude;
-            const rotateMotionBy = newDir - oldDir + (Math.random() - 0.5) * (Math.PI / 8);
-            testStorm.motion = {x: testStorm.motion.x * Math.cos(rotateMotionBy) - testStorm.motion.y * Math.sin(rotateMotionBy), y: testStorm.motion.x * Math.sin(rotateMotionBy) + testStorm.motion.y * Math.cos(rotateMotionBy)};
-            const landVal = getLand_test(envData.mapData, testStorm.latitude, testStorm.longitude);
-            if(landVal === 2){
-                testStorm.wind += (Math.random() - 1.7) * 4.375;
-                testStorm.mountainShredded = true;
-            }else if(landVal === 1)
-                testStorm.wind += (Math.random() - 0.7) * 4.375;
-            else
-                testStorm.wind += (Math.random() - 0.48) * 4.375;
-            if(testStorm.mountainShredded){
-                if(testStorm.wind > 50)
-                    testStorm.wind -= (testStorm.wind - 50) * 0.1;
-                if(landVal === 0 && Math.random() < 0.001)
-                    testStorm.mountainShredded = false;
-            }
-            if(testStorm.numeral === undefined)
-                testStorm.numeral = latestStormNumeral++;
-            if(testStorm.name === undefined && testStorm.wind >= 35)
-                testStorm.name = nameList_test[(latestNameIndex++) % nameList_test.length];
-            if(testStorm.wind >= 1025 && testStorm.name !== "Collin")
-                testStorm.name = "Collin";
-            if(testStorm.wind <= 8.75)
-                simulationState_test.splice(j, 1);
-
-            if(tick % 6 === 0){
-                let record: TestStormRecord[];
-                if(simulationRecord_test.has(testStorm))
-                    record = <TestStormRecord[]>simulationRecord_test.get(testStorm);
-                else{
-                    record = [];
-                    simulationRecord_test.set(testStorm, record);
-                }
-                record.push({latitude: testStorm.latitude, longitude: testStorm.longitude, wind: testStorm.wind});
-            }
+    constructor(type: number, data: EntityVector);
+    constructor(prevState: EntityState, data: EntityVector);
+    constructor(typeOrPrevState: number | EntityState, data: EntityVector){
+        if(typeOrPrevState instanceof EntityState){
+            this.id = typeOrPrevState.id;
+            this.type = typeOrPrevState.type;
+        }else{
+            this.id = entityIdCounter++;
+            this.type = typeOrPrevState;
         }
-        if(Math.random() < 0.01)
-            randomSpawn_test();
+        this.vector = [...data];
+
+        // immutable
+        Object.freeze(this.vector);
+        Object.freeze(this);
     }
 }
 
+// A raw simulation state represents an instantaneous physical state of the world,
+// composed of entity states.
+// This does not include any recorded/"tracked" information of entities.
+class RawSimulationState{
+    readonly tick: number;
+    readonly entities: EntityState[];
 
+    constructor(tick: number, entities: EntityState[]);
+    constructor(prevState: RawSimulationState, entities: EntityState[]);
+    constructor(tickOrPrevState: number | RawSimulationState, entities: EntityState[]){
+        if(tickOrPrevState instanceof RawSimulationState)
+            this.tick = tickOrPrevState.tick + 1;
+        else
+            this.tick = tickOrPrevState;
+        this.entities = [...entities];
 
-// import { deepClone } from "./util";
-//
-// interface StormData{
-//     latitude: number;
-//     longitude: number;
-//     pressure: number;
-//     windSpeed: number;
-// }
-//
-// interface ActiveStorm extends StormData{
-//     id: number;
-// }
-//
-// interface SimulationState{
-//     liveTick: number;
-//     activeStorms: ActiveStorm[];
-// }
-//
-// function state(toCopy?: SimulationState): SimulationState{
-//     if(toCopy)
-//         return deepClone<SimulationState>(toCopy);
-//     else
-//         return {
-//             liveTick: 0,
-//             activeStorms: []
-//         };
-// }
+        // immutable
+        Object.freeze(this.entities);
+        Object.freeze(this);
+    }
+}
+
+interface EntityRecord{
+    fromTick: number;
+    untilTick: number | false;
+    id: EntityID;
+
+    fetch: (tick: number) => EntityVector;
+}
+
+// A record of raw entity vector data over time for any recorded entity type.
+// Does not include designations, classifications, etc. of tracked storms.
+// Might not necessarily include *all* recorded data for an entity since spawn.
+class EntityRecordData implements EntityRecord{
+    readonly fromTick: number;
+    readonly id: EntityID;
+    readonly matrix: EntityVector[];
+
+    constructor(prevState: EntityRecordData, newData: EntityState);
+    constructor(fromTick: number, id: EntityID, matrix: EntityVector[]);
+    constructor(prevStateOrTick: EntityRecordData | number, newDataOrId: EntityState | EntityID, matrix?: EntityVector[]){
+        if(prevStateOrTick instanceof EntityRecordData && newDataOrId instanceof EntityState){
+            this.fromTick = prevStateOrTick.fromTick;
+            this.id = prevStateOrTick.id;
+            this.matrix = [...prevStateOrTick.matrix, newDataOrId.vector];
+        }else if(typeof prevStateOrTick === 'number' && typeof newDataOrId === 'number' && matrix !== undefined){
+            this.fromTick = prevStateOrTick;
+            this.id = newDataOrId;
+            this.matrix = [...matrix];
+        }else
+            throw Error("EntityRecordData - Invalid constructor arguments");
+
+        // immutable
+        Object.freeze(this.matrix);
+        Object.freeze(this);
+    }
+
+    get untilTick(){
+        return this.fromTick + (this.matrix.length - 1) * SYNOPTIC_POINT_HOURS;
+    }
+
+    tickInRange(tick: number){
+        return tick >= this.fromTick && tick < this.untilTick + SYNOPTIC_POINT_HOURS;
+    }
+
+    fetch(tick: number){
+        return this.matrix[Math.floor((tick - this.fromTick) / SYNOPTIC_POINT_HOURS)];
+    }
+}
+
+// A simulation state including a record of entity data from recent simulation steps.
+// This record is raw data for any recorded entity, not including classifications,
+// designations, etc. of tracked storms.
+// Does not necessarily include *all* data for an entity since its spawn.
+class RecordedSimulationState{
+    readonly fromTick: number;
+    readonly rawState: RawSimulationState;
+    readonly record: EntityRecordData[];
+
+    constructor(fromTick: number, raw: RawSimulationState, record: EntityRecordData[]){
+        this.fromTick = fromTick;
+        this.rawState = raw;
+        this.record = [...record];
+
+        // immutable
+        Object.freeze(this.record);
+        Object.freeze(this);
+    }
+
+    get tick(){
+        return this.rawState.tick;
+    }
+}
+
+// Accessor for full entity record data that itself doesn't directly
+// contain any vector data. This is mainly for when saving/loading is
+// implemented to aide with fetching relevant temporal chunks.
+class EntityRecordRef implements EntityRecord{
+    readonly spawnTick: number;
+    readonly deathTick: number | false;
+    readonly id: EntityID;
+
+    constructor(spawnTick: number, deathTick: number | false, id: EntityID, record: EntityVector[]){
+        this.spawnTick = spawnTick;
+        this.deathTick = deathTick;
+        this.id = id;
+
+        // immutable
+        Object.freeze(this);
+    }
+
+    get fromTick(){
+        return this.spawnTick;
+    }
+
+    get untilTick(){
+        return this.deathTick;
+    }
+
+    fetch(tick: number){
+        return []; // placeholder
+    }
+}
+
+// This represents any data for a tracked storm as monitored by an agency
+// that cannot be derived from the physical entity record (i.e. numbering,
+// naming, basin-related stats, etc.)
+class TrackedStorm{
+    readonly id: EntityID;
+
+    constructor(id: EntityID){
+        this.id = id;
+    }
+}
+
+// Specifies details for an entity type, such as vector size, which components are
+// recorded, its simulation step function, its inclusion in models, etc.
+// Does not use regular JS class inheritance as simulation definitions including
+// entity specs are to be compiled from JSON data
+class EntitySpec{
+    constructor(){
+    }
+}

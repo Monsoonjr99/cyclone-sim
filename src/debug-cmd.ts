@@ -1,4 +1,4 @@
-import { simulationState_test, TestStorm } from './simulation';
+import { simulationState_test, TestStorm } from './simulation-test';
 import { zeroPad } from './util';
 
 export default function(cmd: string){
