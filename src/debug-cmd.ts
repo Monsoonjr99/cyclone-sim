@@ -1,4 +1,5 @@
 import { simulationState_test, TestStorm } from './simulation';
+import { zeroPad } from './util';
 
 export default function(cmd: string){
     if(/^\//.test(cmd))
@@ -100,7 +101,7 @@ Commands.nuke = function(args: Token[]){
                 if(
                    quoted ? (
                        (s.name !== undefined && s.name === seek) ||
-                       (s.numeral !== undefined && s.numeral.toString().padStart(3, "0") === seek)
+                       (s.numeral !== undefined && zeroPad(s.numeral, 3) === seek)
                    ) :
                    (s.name !== undefined && s.name.toLowerCase() === seek.toLowerCase())
                   )

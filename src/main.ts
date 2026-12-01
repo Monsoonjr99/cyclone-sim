@@ -5,6 +5,7 @@ import { getMaps } from "./worldmap";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
 import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation";
 import doDebugCmd from "./debug-cmd";
+import { zeroPad } from "./util";
 
 const VERSION = "Alpha v1.1.2";
 
@@ -110,7 +111,7 @@ canvas.setDraw((ctx, time)=>{
                 if(simulationState_test[i].name !== undefined)
                     return <string>simulationState_test[i].name;
                 else if(simulationState_test[i].numeral !== undefined)
-                    return (<number>simulationState_test[i].numeral).toString().padStart(3, "0");
+                    return zeroPad(<number>simulationState_test[i].numeral, 3);
                 else
                     return "";
             })();
