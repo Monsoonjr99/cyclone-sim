@@ -1,9 +1,6 @@
-const SYNOPTIC_POINT_HOURS = 6;
+import { EntityID } from './entity';
 
-// use sequential numerical entity IDs for now
-// may replace with UUID generator
-type EntityID = number;
-// let entityIdCounter: EntityID = 0;
+const SYNOPTIC_POINT_HOURS = 6;
 
 type PhysicalAttributeVector = number[];
 type EntityPhysicalAttributeMap = {[key: EntityID]: PhysicalAttributeVector};
@@ -17,7 +14,7 @@ type EntityPhysicalAttributeMap = {[key: EntityID]: PhysicalAttributeVector};
 // At runtime, physical attributes exist in a numerically-indexed vector;
 // proper string IDs for attributes are enumerated at load time of the
 // JSON-based simulation definition.
-class WorldPhysicalState{
+export class WorldPhysicalState{
     readonly tick: number;
     readonly attributeVectorsByEntity: EntityPhysicalAttributeMap;
 
@@ -45,7 +42,7 @@ class WorldPhysicalState{
 // necessary for calculating the next state and need not be recorded.
 // Any attribute vector being appended to the record should first be sliced at
 // the index where non-recordable attributes end and recordable attributes begin.
-class EntityPhysicalRecord{
+export class EntityPhysicalRecord{
     readonly fromTick: number;
     readonly entity: EntityID;
     readonly record: PhysicalAttributeVector[];
@@ -91,7 +88,7 @@ type EntityPhysicalRecordMap = {[key: EntityID]: EntityPhysicalRecord};
 
 // An immutable collection of all recordable physical attribute data for a
 // world as recorded over some period of time.
-class WorldPhysicalRecord{
+export class WorldPhysicalRecord{
     readonly fromTick: number;
     readonly untilTick: number;
     readonly records: EntityPhysicalRecordMap;
