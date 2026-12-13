@@ -10,14 +10,14 @@
 // Some entities may be abstract, such as a singleton of its type
 // spawned once at world creation and never removed.
 export class EntitySpecification{
+    // immutable
+    // readonly prop: type;...
+
     constructor(data: {
         attributeCount: number,
         nonRecordableAttributeCount: number,
         // ...
     }){
         // ...
-
-        // immutable
-        Object.freeze(this);
     }
 }

@@ -8,6 +8,7 @@ const SYNOPTIC_POINT_HOURS = 6;
 // for an entity.
 // Annotation types are defined per entity specification.
 class EntityAnnotation{
+    // immutable
     readonly annotationType: number;
     readonly effectiveTick: number;
     readonly value: number | string;
@@ -16,9 +17,6 @@ class EntityAnnotation{
         this.annotationType = type;
         this.effectiveTick = tick;
         this.value = value;
-
-        // immutable
-        Object.freeze(this);
     }
 }
 
@@ -62,8 +60,8 @@ export class EntityRecord{
     readonly deathTick: number | false;
     readonly fromTick: number;
     readonly untilTick: number;
-    readonly attributeRecord: AttributeVector[];
-    readonly annotations: EntityAnnotation[];
+    readonly attributeRecord: readonly AttributeVector[];
+    readonly annotations: readonly EntityAnnotation[];
 
     constructor(data: EntityRecordConstructorData){
         if(data.appendTo){
@@ -85,13 +83,6 @@ export class EntityRecord{
             this.attributeRecord = data.attributeData ? [...data.attributeData] : [];
             this.annotations = data.annotations ? [...data.annotations] : [];
         }
-
-        // immutable
-        for(let v of this.attributeRecord)
-            Object.freeze(v);
-        Object.freeze(this.attributeRecord);
-        Object.freeze(this.annotations);
-        Object.freeze(this);
     }
 
     // get untilTick(){
@@ -114,30 +105,27 @@ export class EntityRecord{
     }
 }
 
-type IdToEntityRecordMap = {[key: EntityID]: EntityRecord};
+type Mut<T> = {-readonly [P in keyof T]: T[P]};
+type IdToEntityRecordMap = {readonly [key: EntityID]: EntityRecord};
 
 // Record of all entity data of a world over some period
 // of time (i.e. simulation history).
 // Principal component of a temporal chunk, though also
 // present in model runs.
 export class WorldStateRecord{
+    // immutable
     readonly fromTick: number;
     readonly untilTick: number;
-    readonly entityRecords: EntityRecord[];
+    readonly entityRecords: readonly EntityRecord[];
     readonly entityRecordsById: IdToEntityRecordMap;
 
     constructor(fromTick: number, untilTick: number, entityRecords: EntityRecord[]){
         this.fromTick = fromTick;
         this.untilTick = untilTick;
         this.entityRecords = [...entityRecords];
-        let idMap: IdToEntityRecordMap = {};
+        let idMap: Mut<IdToEntityRecordMap> = {};
         for(let e of this.entityRecords)
             idMap[e.id] = e;
         this.entityRecordsById = idMap;
-
-        // immutable
-        Object.freeze(this.entityRecords);
-        Object.freeze(this.entityRecordsById);
-        Object.freeze(this);
     }
 }

@@ -13,15 +13,13 @@ export interface LatLongCoord{
 }
 
 export class GeoCoordinate implements LatLongCoord{
+    // immutable
     readonly latitude: number;
     readonly longitude: number;
 
     constructor(latitude: number, longitude: number){
         this.latitude = clampLatitude(latitude);
         this.longitude = Math.abs(this.latitude) >= LATITUDE_MAX ? 0 : normalizeLongitude(longitude);
-
-        // make immutable
-        Object.freeze(this);
     }
 
     // performs plain vector addition upon coordinates

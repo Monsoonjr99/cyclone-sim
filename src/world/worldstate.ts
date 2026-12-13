@@ -3,7 +3,7 @@
 export type EntityID = number;
 // let entityIdCounter: EntityID = 0;
 
-export type AttributeVector = number[];
+export type AttributeVector = readonly number[];
 
 // Immutable representation of the present state of a spawned
 // entity, including a vector of attributes.
@@ -22,33 +22,25 @@ export class EntityState{
         this.id = id;
         this.type = type;
         this.attributeVector = [...attributeData];
-
-        // immutable
-        Object.freeze(this.attributeVector);
-        Object.freeze(this);
     }
 }
 
-type IdToEntityMap = {[key: EntityID]: EntityState};
+type Mut<T> = {-readonly [P in keyof T]: T[P]};
+type IdToEntityMap = {readonly [key: EntityID]: EntityState};
 
 // An immutable collection of all entities in the world,
 // representing the simulation state at the current tick.
 export class WorldState{
     readonly tick: number;
-    readonly entities: EntityState[];
+    readonly entities: readonly EntityState[];
     readonly entitiesById: IdToEntityMap;
 
     constructor(tick: number, entities: EntityState[]){
         this.tick = tick;
         this.entities = [...entities];
-        let idMap: IdToEntityMap = {};
+        let idMap: Mut<IdToEntityMap> = {};
         for(let e of this.entities)
             idMap[e.id] = e;
         this.entitiesById = idMap;
-
-        // immutable
-        Object.freeze(this.entities);
-        Object.freeze(this.entitiesById);
-        Object.freeze(this);
     }
 }
