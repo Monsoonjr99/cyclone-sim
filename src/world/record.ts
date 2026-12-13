@@ -3,15 +3,16 @@ import { EntityID, AttributeVector } from './worldstate';
 const SYNOPTIC_POINT_HOURS = 6;
 
 // Additional data applied to an entity when recording history.
-// This may include designations, classifications, basin-related
-// stats, and references to other entities.
+// This may include designations, sparse recording of otherwise
+// non-recordable attributes, and other general summary data
+// for an entity.
 // Annotation types are defined per entity specification.
 class EntityAnnotation{
     readonly annotationType: number;
     readonly effectiveTick: number;
-    readonly value: number | string | EntityID;
+    readonly value: number | string;
 
-    constructor(type: number, tick: number, value: number | string | EntityID){
+    constructor(type: number, tick: number, value: number | string){
         this.annotationType = type;
         this.effectiveTick = tick;
         this.value = value;
@@ -53,8 +54,7 @@ type EntityRecordConstructorData = EntityRecordInitData | EntityRecordAppendData
 // the index where non-recordable attributes end and recordable attributes begin.
 // All temporal chunks with boundaries overlapping the span between spawnTick
 // and deathTick should contain a record for the given entity, sharing the same
-// ID, type, spawnTick, and deathTick values, plus rollover of latest annotation
-// per annotation type.
+// ID, type, spawnTick, deathTick, and annotations.
 export class EntityRecord{
     readonly id: EntityID;
     readonly type: number;
