@@ -18,9 +18,9 @@
 // expects to query from it to be compatible)
 // Worlddef components may inherit from each other and override
 // sub-components to create modified iterations.
-// Some types of data may potentially be defined in multiple locations
-// (e.g. in simdef, mapdef, and user global settings), with some
-// defined order of precedence.
+// Some types of data (e.g. scales, color schemes) may be defined in
+// multiple locations (e.g. in simdef, mapdef, and user global settings),
+// with some defined order of precedence.
 // There may be some sort of packaging/namespacing scheme for worlddef
 // components, particularly custom user-uploads (possibly "data
 // modules"/"datamods") - no clear semantics quite yet
@@ -46,16 +46,6 @@ export class EntityDefinition{
         nonRecordableAttributeCount: number,
         // ...
     }){
-        // ...
-    }
-}
-
-// Base definition for a transform (see transform.ts for details).
-export class TransformDefinition{
-    // immutable
-    // readonly prop: type;...
-
-    constructor(data: {}){
         // ...
     }
 }

@@ -1,4 +1,4 @@
-import { EntityID, AttributeVector } from './worldstate';
+import { EntityID, EntityAttributeCollection } from './worldstate';
 
 const SYNOPTIC_POINT_HOURS = 6;
 
@@ -28,7 +28,7 @@ interface EntityRecordInitData{
     untilTick?: number;
     spawnTick: number;
     deathTick?: number;
-    attributeData?: AttributeVector[];
+    attributeData?: EntityAttributeCollection[];
     annotations?: EntityAnnotation[];
 };
 
@@ -36,7 +36,7 @@ interface EntityRecordAppendData{
     appendTo: EntityRecord;
     untilTick?: number;
     deathTick?: number;
-    attributeData?: AttributeVector[];
+    attributeData?: EntityAttributeCollection[];
     annotations?: EntityAnnotation[];
 };
 
@@ -48,8 +48,8 @@ type EntityRecordConstructorData = EntityRecordInitData | EntityRecordAppendData
 // contain any record for attributes marked non-recordable.
 // Attributes may be considered non-recordable if they are only
 // necessary for calculating the next state and need not be recorded.
-// Any attribute vector being appended to the record should first be sliced at
-// the index where non-recordable attributes end and recordable attributes begin.
+// Any attribute collection being appended to the record should first be filtered
+// to contain only recordable and no non-recordable attributes.
 // All temporal chunks with boundaries overlapping the span between spawnTick
 // and deathTick should contain a record for the given entity, sharing the same
 // ID, type, spawnTick, deathTick, and annotations.
@@ -60,7 +60,7 @@ export class EntityRecord{
     readonly deathTick: number | false;
     readonly fromTick: number;
     readonly untilTick: number;
-    readonly attributeRecord: readonly AttributeVector[];
+    readonly attributeRecord: readonly EntityAttributeCollection[];
     readonly annotations: readonly EntityAnnotation[];
 
     constructor(data: EntityRecordConstructorData){

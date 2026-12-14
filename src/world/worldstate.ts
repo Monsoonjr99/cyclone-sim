@@ -3,25 +3,22 @@
 export type EntityID = number;
 // let entityIdCounter: EntityID = 0;
 
-export type AttributeVector = readonly number[];
+export type EntityAttributeCollection = {readonly [key: string]: number};
 
 // Immutable representation of the present state of a spawned
-// entity, including a vector of attributes.
+// entity, including a collection of named attributes.
 // An attribute is a numerical value belonging to an entity to be
 // updated by the simulation step every tick. (e.g. coordinates, pressure,
 // etc. for storms; readiness, damage, etc. for cities)
-// At runtime, attributes exist in a numerically-indexed vector;
-// proper string IDs for attributes are enumerated at load time of the
-// JSON-based simulation definition.
 export class EntityState{
     readonly id: EntityID;
     readonly type: number;
-    readonly attributeVector: AttributeVector;
+    readonly attributes: EntityAttributeCollection;
 
-    constructor(id: EntityID, type: number, attributeData: AttributeVector){
+    constructor(id: EntityID, type: number, attributeData: EntityAttributeCollection){
         this.id = id;
         this.type = type;
-        this.attributeVector = [...attributeData];
+        this.attributes = Object.assign(Object.create(null), attributeData);
     }
 }
 
