@@ -64,3 +64,33 @@ export class MapLayerDefinition{
         // ...
     }
 }
+
+
+
+// -- Models -- //
+
+// A mock NWP model can be considered a "fork" of a world state
+// created after the primary worldstep has completed on a
+// synoptic hour tick, then running worldsteps of its own out
+// to some defined number of future ticks.
+// The workings of a model world state and worldstep should
+// be distinct from those of the main simulation, using a
+// *model definition (modeldef)* to augment the simdef.
+// This can be to introduce realistic "biases" to models, but
+// more importantly should strip unnecessary components of
+// the simulation not needed in models (e.g. models don't need
+// to simulate damage to cities or pre-name storms).
+// Overriding a simdef's *modifier* constants should be enough
+// to implement biases, while a *model initialization filter*
+// should handle the necessary pruning. The filter can also
+// account for model initialization error as seen in real NWP
+// models.
+// A modeldef is effectively nearly identical to a simdef that
+// inherits from another simdef, and could be implemented just
+// as that. Model simdefs may be their own component of a
+// worlddef alongside the main simdef.
+// Additionally, it may be possible that special annotation
+// rules could be defined for entities in the parent simdef
+// that reference modeled futures of that entity, provided
+// they fail gracefully considering the circular dependency
+// involved.
