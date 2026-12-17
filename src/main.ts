@@ -1,7 +1,7 @@
 import * as canvas from "./canvas";
 import {anchorStormIconRotation, drawStormIcon, drawTrack} from "./drawing";
 import * as viewer from "./mapviewwindow";
-import { getMaps } from "./worldmap";
+import { getMaps } from "./world/loaddata";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
 import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation-test";
 import doDebugCmd from "./debug-cmd";

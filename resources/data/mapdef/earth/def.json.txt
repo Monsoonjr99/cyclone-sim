@@ -1,0 +1,5 @@
+{
+    "comment": "testing file - not finalized definition format",
+    "displayMap": "mapdef.earth.nasabluemarble",
+    "elevationData": "mapdef.earth.earth"
+}
