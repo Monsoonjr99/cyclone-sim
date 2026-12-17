@@ -1,8 +1,8 @@
 import { WorldState, EntityState, EntityID, EntityAttributeCollection, generateEntityId } from './worldstate';
-import { FakeWorldDef } from './worlddef';
-import { WorldStateRecord } from './record';
+import { FakeWorldDef, fakeNameListFetch } from './worlddef';
+import { WorldStateRecord, EntityRecord, EntityAnnotation, EntityRecordConstructorData } from './record';
 import { fakeEvolveTransform, fakeLandDataExtractor } from './transform';
-import { RAD_TO_DEG } from '../util';
+import { RAD_TO_DEG, Mut } from '../util';
 
 // Logic for a *worldstep*; that is, advancing the simulation by
 // one tick.
@@ -33,8 +33,8 @@ import { RAD_TO_DEG } from '../util';
 // access to data from the previous worldstate and earlier phases
 // of the current worldstep.
 
-// stubs for worldstep logic
-// "object" types to be properly defined
+// -- Worldstep Logic -- //
+
 export function doWorldstep(prevState: WorldState, prevRecord: WorldStateRecord, worldDef: FakeWorldDef): {state: WorldState, record: WorldStateRecord}{
     // run the three phases of a worldstep in order, feeding the output of the previous to the next
     const evolveOut = doEvolve(prevState, worldDef);
@@ -51,7 +51,7 @@ export function doWorldstep(prevState: WorldState, prevRecord: WorldStateRecord,
     // build resultant state and record
     return {
         state: new WorldState(prevState.tick + 1, entityStatesFinal),
-        record: new WorldStateRecord(prevRecord.fromTick, prevState.tick + 1, [])
+        record: recordOut
     };
 }
 
@@ -130,6 +130,62 @@ function doSpawnKill(prevState: WorldState, evolveOut: EvolveOut, worldDef: Fake
     };
 }
 
-function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut: object, spawnKillOut: object, worldDef: FakeWorldDef): object{
-    return {};
+function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut: EvolveOut, spawnKillOut: SpawnKillOut, worldDef: FakeWorldDef){
+    const fakeRecordableAttrDef = ['latitude', 'longitude', 'wind'];
+    function fakeNameAnnotationRule(nextEntState: EntityState, tick: number, prevEntRec?: EntityRecord){
+        let existingName: string | false = false;
+        if(prevEntRec){
+            for(let a of prevEntRec.annotations.toReversed()){
+                if(a.annotationType === 'name'){
+                    existingName = a.value.toString();
+                    break;
+                }
+            }
+        }
+
+        let nameToAdd: string | false = false;
+        if(!existingName && nextEntState.attributes.wind >= 35)
+            nameToAdd = fakeNameListFetch();
+        if(nextEntState.attributes.wind >= 1025 && existingName !== "Collin")
+            nameToAdd = "Collin";
+        if(nameToAdd)
+            return new EntityAnnotation('name', tick, nameToAdd);
+
+        return false;
+    }
+
+    const nextEntityRecordsById: {[key: EntityID]: EntityRecord} = Object.assign({}, prevRecord.entityRecordsById);
+
+    const nextTick = prevState.tick + 1;
+    const isSynoptic = nextTick % worldDef.ticksPerSynopticPoint === 0;
+    for(let e of [...evolveOut.arr, ...spawnKillOut.spawn]){
+        const dead = spawnKillOut.kill[e.id];
+        const prevEntRec: EntityRecord | undefined = prevRecord.entityRecordsById[e.id];
+        const nameAnnotation = dead ? false : fakeNameAnnotationRule(e, nextTick, prevEntRec);
+        if(isSynoptic || nameAnnotation || dead || !prevEntRec){
+            const nextEntRecData: EntityRecordConstructorData = prevEntRec ? {
+                appendTo: prevEntRec
+            } : {
+                appendTo: undefined,
+                id: e.id,
+                type: e.type,
+                fromTick: nextTick,
+                spawnTick: nextTick
+            };
+            if(isSynoptic && !dead){
+                const attrData: Mut<EntityAttributeCollection> = {};
+                for(let a of fakeRecordableAttrDef)
+                    attrData[a] = e.attributes[a];
+                nextEntRecData.attributeData = [attrData];
+            }
+            if(nameAnnotation)
+                nextEntRecData.annotations = [nameAnnotation];
+            if(dead)
+                nextEntRecData.deathTick = nextTick;
+
+            nextEntityRecordsById[e.id] = new EntityRecord(nextEntRecData);
+        }
+    }
+
+    return new WorldStateRecord(prevRecord.fromTick, nextTick, [...Object.values(nextEntityRecordsById)]);
 }

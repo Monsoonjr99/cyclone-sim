@@ -8,7 +8,7 @@ const SYNOPTIC_POINT_HOURS = 6;
 // non-recordable attributes, and other general summary data
 // for an entity.
 // Annotation types are defined per entity specification.
-class EntityAnnotation{
+export class EntityAnnotation{
     // immutable
     readonly annotationType: string;
     readonly effectiveTick: number;
@@ -24,7 +24,7 @@ class EntityAnnotation{
 interface EntityRecordInitData{
     appendTo: undefined;
     id: EntityID;
-    type: number;
+    type: string;
     fromTick: number;
     untilTick?: number;
     spawnTick: number;
@@ -41,7 +41,7 @@ interface EntityRecordAppendData{
     annotations?: EntityAnnotation[];
 };
 
-type EntityRecordConstructorData = EntityRecordInitData | EntityRecordAppendData;
+export type EntityRecordConstructorData = EntityRecordInitData | EntityRecordAppendData;
 
 // An immutable collection of entity data as recorded over some period of
 // time, including annotations and recordable attributes. This does
@@ -56,7 +56,7 @@ type EntityRecordConstructorData = EntityRecordInitData | EntityRecordAppendData
 // ID, type, spawnTick, deathTick, and annotations.
 export class EntityRecord{
     readonly id: EntityID;
-    readonly type: number;
+    readonly type: string;
     readonly spawnTick: number;
     readonly deathTick: number | false;
     readonly fromTick: number;

@@ -67,8 +67,43 @@ export class MapLayerDefinition{
 
 
 export type FakeWorldDef = {
-    mapData: ImageData
+    mapData: ImageData,
+    ticksPerSynopticPoint: number
 };
+
+let latestNameIndex = 0;
+export function fakeNameListFetch(){
+    const list = [
+        "Able",
+        "Baker",
+        "Charlie",
+        "Dog",
+        "Easy",
+        "Fox",
+        "George",
+        "How",
+        "Item",
+        "Jig",
+        "King",
+        "Love",
+        "Mike",
+        "Nan",
+        "Oboe",
+        "Peter",
+        "Queen",
+        "Roger",
+        "Sugar",
+        "Tare",
+        "Uncle",
+        "Victor",
+        "William",
+        "Xray",
+        "Yoke",
+        "Zebra"
+    ];
+
+    return list[(latestNameIndex++) % list.length];
+}
 
 
 // -- Models -- //
