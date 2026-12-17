@@ -1,7 +1,9 @@
+import { Mut } from '../util';
+
 // use sequential numerical entity IDs for now
 // may replace with UUID generator
 export type EntityID = number;
-// let entityIdCounter: EntityID = 0;
+let entityIdCounter: EntityID = 0;
 
 export type EntityAttributeCollection = {readonly [key: string]: number};
 
@@ -12,17 +14,20 @@ export type EntityAttributeCollection = {readonly [key: string]: number};
 // etc. for storms; readiness, damage, etc. for cities)
 export class EntityState{
     readonly id: EntityID;
-    readonly type: number;
+    readonly type: string;
     readonly attributes: EntityAttributeCollection;
 
-    constructor(id: EntityID, type: number, attributeData: EntityAttributeCollection){
+    constructor(id: EntityID, type: string, attributeData: EntityAttributeCollection){
         this.id = id;
         this.type = type;
         this.attributes = Object.assign(Object.create(null), attributeData);
     }
 }
 
-type Mut<T> = {-readonly [P in keyof T]: T[P]};
+export function generateEntityId(): EntityID{
+    return entityIdCounter++;
+}
+
 type IdToEntityMap = {readonly [key: EntityID]: EntityState};
 
 // An immutable collection of all entities in the world,

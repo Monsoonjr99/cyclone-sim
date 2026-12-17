@@ -1,4 +1,5 @@
 import { EntityID, EntityAttributeCollection } from './worldstate';
+import { Mut } from '../util';
 
 const SYNOPTIC_POINT_HOURS = 6;
 
@@ -9,11 +10,11 @@ const SYNOPTIC_POINT_HOURS = 6;
 // Annotation types are defined per entity specification.
 class EntityAnnotation{
     // immutable
-    readonly annotationType: number;
+    readonly annotationType: string;
     readonly effectiveTick: number;
     readonly value: number | string;
 
-    constructor(type: number, tick: number, value: number | string){
+    constructor(type: string, tick: number, value: number | string){
         this.annotationType = type;
         this.effectiveTick = tick;
         this.value = value;
@@ -105,7 +106,6 @@ export class EntityRecord{
     }
 }
 
-type Mut<T> = {-readonly [P in keyof T]: T[P]};
 type IdToEntityRecordMap = {readonly [key: EntityID]: EntityRecord};
 
 // Record of all entity data of a world over some period

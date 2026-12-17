@@ -66,6 +66,10 @@ export class MapLayerDefinition{
 }
 
 
+export type FakeWorldDef = {
+    mapData: ImageData
+};
+
 
 // -- Models -- //
 

@@ -8,6 +8,9 @@ export const NM_TO_DEG = 1 / DEG_TO_NM;
 export const RAD_TO_NM = RAD_TO_DEG * DEG_TO_NM;
 export const NM_TO_RAD = 1 / RAD_TO_NM;
 
+// make type mutable
+export type Mut<T> = {-readonly [P in keyof T]: T[P]};
+
 // proper modulus calculation
 export function mod(a: number, b: number){
     return (a % b + b) % b;

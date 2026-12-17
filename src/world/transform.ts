@@ -25,7 +25,11 @@
 // external resource (e.g. another transform, a *modifier* constant of
 // the simulation definition, etc.).
 
-type TransformIO = {[key: string]: number};
+import { FakeWorldDef } from './worlddef';
+import { GeoCoordinate } from '../geocoordinate';
+import { Mut } from '../util';
+
+type TransformIO = {readonly [key: string]: number};
 
 export class Transform{
     // immutable
@@ -48,3 +52,63 @@ export class Transform{
 // in every simulation step, transforms may later be *built* upon load,
 // recursing once to flatten the tree. This may or may not provide any
 // gain in a high-level language like JS; will need testing.
+
+
+// -- Operations -- //
+
+enum MapDataColorChannels {
+    Red,
+    Green,
+    Blue
+}
+
+// extract raw data - used by mapdef-specific extractor
+function extractMapDataValue(mapData : ImageData, latitude : number, longitude : number, channel : MapDataColorChannels){
+    const x = Math.floor(mapData.width * (longitude + 180) / 360);
+    const y = Math.floor(mapData.height * (-latitude + 90) / 180);
+    return mapData.data[4 * (mapData.width * y + x) + channel];
+}
+
+
+
+// -- fake transform for testing purposes -- //
+
+export function fakeEvolveTransform(worldDef: FakeWorldDef, input: TransformIO): TransformIO{
+    const testStorm: Mut<TransformIO> = Object.assign(Object.create(null), input);
+    const oldPos = {latitude: testStorm.latitude, longitude: testStorm.longitude};
+    const motion = {x: testStorm.motionX, y: testStorm.motionY};
+    const newPos = GeoCoordinate.addMovement(oldPos, motion);
+    const newDir = Math.PI / 2 - GeoCoordinate.directionToward(newPos, oldPos) * Math.PI / 180 + Math.PI;
+    const oldDir = Math.atan2(motion.y, motion.x);
+    testStorm.latitude = newPos.latitude;
+    testStorm.longitude = newPos.longitude;
+    const rotateMotionBy = newDir - oldDir + (Math.random() - 0.5) * (Math.PI / 8);
+    testStorm.motionX = motion.x * Math.cos(rotateMotionBy) - motion.y * Math.sin(rotateMotionBy);
+    testStorm.motionY = motion.x * Math.sin(rotateMotionBy) + motion.y * Math.cos(rotateMotionBy);
+    const landVal = fakeLandDataExtractor(worldDef, testStorm.latitude, testStorm.longitude);
+    if(landVal === 2){
+        testStorm.wind += (Math.random() - 1.7) * 4.375;
+        testStorm.mountainShredded = 1;
+    }else if(landVal === 1)
+        testStorm.wind += (Math.random() - 0.7) * 4.375;
+    else
+        testStorm.wind += (Math.random() - 0.48) * 4.375;
+    if(testStorm.mountainShredded){
+        if(testStorm.wind > 50)
+            testStorm.wind -= (testStorm.wind - 50) * 0.1;
+        if(landVal === 0 && Math.random() < 0.001)
+            testStorm.mountainShredded = 0;
+    }
+    return testStorm;
+}
+
+export function fakeLandDataExtractor(worldDef: FakeWorldDef, latitude: number, longitude: number){
+    const isLand = extractMapDataValue(worldDef.mapData, latitude, longitude, MapDataColorChannels.Green);
+    const elevation = extractMapDataValue(worldDef.mapData, latitude, longitude, MapDataColorChannels.Red);
+    if(elevation >= 50)
+        return 2;
+    else if(isLand > 0)
+        return 1;
+    else
+        return 0;
+}
