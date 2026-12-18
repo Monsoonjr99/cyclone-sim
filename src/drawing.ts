@@ -101,21 +101,27 @@ interface StormIconAnchor{
     omega : number;     // angular velocity in radians/second
 }
 
-let stormIconAnchors : WeakMap<object, StormIconAnchor> = new WeakMap();
+// let stormIconAnchors : WeakMap<object, StormIconAnchor> = new WeakMap();
+let stormIconAnchorsLatest : {[key: string | number]: StormIconAnchor} = {};
+let stormIconAnchorsReserve : {[key: string | number]: StormIconAnchor} = {};
 
 // creates "anchors" for storm icons to allow smoothly changing their rotation speed
 // returns the angle of rotation given their rotation rate and time
-export function anchorStormIconRotation(key : object, omega : number, time : number){
+export function anchorStormIconRotation(key : string | number, omega : number, time : number){
     let anchor : StormIconAnchor;
-    // attempt to fetch anchor for the given key; create new anchor if none exists
-    if(stormIconAnchors.has(key))
-        anchor = <StormIconAnchor>stormIconAnchors.get(key); // Typescript assertion since WeakMap.get() should not return undefined after WeakMap.has() for the same key has returned true
+    // attempt to fetch anchor for the given key, first from latest, then reserve
+    // if fetched from reserve, add to latest
+    // create new anchor if none exists
+    if(stormIconAnchorsLatest[key])
+        anchor = stormIconAnchorsLatest[key];
+    else if(stormIconAnchorsReserve[key])
+        anchor = stormIconAnchorsLatest[key] = stormIconAnchorsReserve[key];
     else{
         anchor = {
             alpha: -omega * time / 1000, // results in an angle of 0 at the initialization time
             omega
         };
-        stormIconAnchors.set(key, anchor);
+        stormIconAnchorsLatest[key] = anchor;
     }
     // calculate the rotation angle from the offset (alpha), the rotation rate (omega), and time
     let theta = anchor.alpha + anchor.omega * time / 1000;
@@ -125,6 +131,11 @@ export function anchorStormIconRotation(key : object, omega : number, time : num
         anchor.omega = omega;
     }
     return theta;
+}
+
+export function pruneStormIconAnchors(){
+    stormIconAnchorsReserve = stormIconAnchorsLatest;
+    stormIconAnchorsLatest = {};
 }
 
 const trackDot = new Path2D();
