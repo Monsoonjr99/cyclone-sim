@@ -101,13 +101,12 @@ interface StormIconAnchor{
     omega : number;     // angular velocity in radians/second
 }
 
-// let stormIconAnchors : WeakMap<object, StormIconAnchor> = new WeakMap();
 let stormIconAnchorsLatest : {[key: string | number]: StormIconAnchor} = {};
 let stormIconAnchorsReserve : {[key: string | number]: StormIconAnchor} = {};
 
 // creates "anchors" for storm icons to allow smoothly changing their rotation speed
 // returns the angle of rotation given their rotation rate and time
-export function anchorStormIconRotation(key : string | number, omega : number, time : number){
+export function anchorStormIconRotation(key : string | number, omega : number, time : number, initTheta: number = 0){
     let anchor : StormIconAnchor;
     // attempt to fetch anchor for the given key, first from latest, then reserve
     // if fetched from reserve, add to latest
@@ -118,7 +117,7 @@ export function anchorStormIconRotation(key : string | number, omega : number, t
         anchor = stormIconAnchorsLatest[key] = stormIconAnchorsReserve[key];
     else{
         anchor = {
-            alpha: -omega * time / 1000, // results in an angle of 0 at the initialization time
+            alpha: initTheta - omega * time / 1000, // results in an angle of initTheta at the initialization time
             omega
         };
         stormIconAnchorsLatest[key] = anchor;

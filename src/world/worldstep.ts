@@ -213,7 +213,7 @@ function fakeNameAnnotationRule(nextEntState: EntityState, tick: number, prevEnt
 
 
 // extraneous user spawn functionality - not part of the worldstep per se
-export function arbitraryUserSpawn(worldState: WorldState, record: WorldStateRecord, worldDef: FakeWorldDef, coords?: {latitude: number, longitude: number}): {state: WorldState, record: WorldStateRecord}{
+export function arbitraryUserSpawn(worldState: WorldState, record: WorldStateRecord, worldDef: FakeWorldDef, coords?: {latitude: number, longitude: number}): {state: WorldState, record: WorldStateRecord, spawnedEntityId: EntityID}{
     let spawnedSystem: EntityState;
     if(coords)
         spawnedSystem = fakeSpawnRule_Generic(coords.latitude, coords.longitude);
@@ -224,5 +224,5 @@ export function arbitraryUserSpawn(worldState: WorldState, record: WorldStateRec
     const modifiedWorldState = new WorldState(worldState.tick, [...worldState.entities, spawnedSystem]);
     const modifiedWorldStateRecord = new WorldStateRecord(record.fromTick, worldState.tick, [...record.entityRecords, spawnedSystemRecord]);
 
-    return {state: modifiedWorldState, record: modifiedWorldStateRecord};
+    return {state: modifiedWorldState, record: modifiedWorldStateRecord, spawnedEntityId: spawnedSystem.id};
 }

@@ -1,5 +1,5 @@
 import * as canvas from "./canvas";
-import {anchorStormIconRotation, drawStormIcon, drawTrack} from "./drawing";
+import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors } from "./drawing";
 import * as viewer from "./mapviewwindow";
 import { getMaps } from "./world/loaddata";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
@@ -52,7 +52,7 @@ function iconRotationRate(wind: number){
 let running = false;
 let lastUpdate = 0;
 let clock = <HTMLDivElement>document.querySelector('#clock');
-const TEST_START_YEAR = 2026;
+const TEST_START_YEAR = 2027;
 const TICK_FRAME_DELAY = 10; // real time milliseconds per simulated tick (has no bearing on rendering framerate)
 
 canvas.setDraw((ctx, time)=>{
@@ -190,6 +190,7 @@ canvas.setDraw((ctx, time)=>{
             testWorldStateRecord = new WorldStateRecord(testWorldStateRecord.fromTick, testWorldStateRecord.untilTick, aliveStormRecords);
         }
         clock.innerText = tickToFormattedDate(liveTick, TEST_START_YEAR);
+        pruneStormIconAnchors();
     }else{
         drawStormIcon(ctx, canvas.width/2, canvas.height/2, 300, {
             rotation: 2 * Math.PI * time / 2500,
@@ -207,10 +208,12 @@ canvas.handleClick((x, y)=>{
             // stormToSpawn.sh = LatLong.latitude < 0;
             // stormToSpawn.wind = 25 + Math.random() * 15;
             // simulationState_test.push(stormToSpawn);
-            ({state: testWorldState, record: testWorldStateRecord} = arbitraryUserSpawn(testWorldState, testWorldStateRecord, fakeWorldDef, {
+            let spawnId: number;
+            ({state: testWorldState, record: testWorldStateRecord, spawnedEntityId: spawnId} = arbitraryUserSpawn(testWorldState, testWorldStateRecord, fakeWorldDef, {
                 latitude: stormToSpawn.latitude,
                 longitude: stormToSpawn.longitude
             }));
+            anchorStormIconRotation(spawnId, iconRotationRate(testWorldState.entitiesById[spawnId].attributes.wind), performance.now(), anchorStormIconRotation("spawn", iconRotationRate(stormToSpawn.wind), performance.now()));
             stormToSpawn = undefined;
             spawnModeButton.innerText = 'Spawn';
         }else{
