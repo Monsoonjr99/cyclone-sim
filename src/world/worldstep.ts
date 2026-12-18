@@ -65,6 +65,9 @@ type SpawnKillOut = {
     kill: {[key: EntityID]: boolean}
 };
 
+
+// -- Evolve Phase -- //
+
 function doEvolve(prevState: WorldState, worldDef: FakeWorldDef): EvolveOut{
     let outArr: EvolveOut["arr"] = [];
     let outIdMap: EvolveOut["idMap"] = {};
@@ -80,43 +83,12 @@ function doEvolve(prevState: WorldState, worldDef: FakeWorldDef): EvolveOut{
     };
 }
 
+
+// -- Spawn/Kill Phase -- //
+
 function doSpawnKill(prevState: WorldState, evolveOut: EvolveOut, worldDef: FakeWorldDef): SpawnKillOut{
-    function fakeSpawnRule(){
-        if(Math.random() < 0.01){
-            const ID = generateEntityId();
-
-            let sanity = 10000;
-            let lat: number;
-            let long: number;
-            do{
-                lat = Math.asin(Math.random() * 2 - 1) * RAD_TO_DEG;
-                long = Math.random() * 360 - 180;
-                sanity--;
-            }while(fakeLandDataExtractor(worldDef, lat, long) > 0 && sanity > 0);
-            const dir = Math.random() * 2 * Math.PI;
-            const attrs: EntityAttributeCollection = {
-                latitude: lat,
-                longitude: long,
-                sh: Number(lat < 0),
-                wind: 25 + Math.random() * 15,
-                motionX: 12 * Math.cos(dir),
-                motionY: 12 * Math.sin(dir),
-                numeral: ID
-            };
-            return new EntityState(ID, "test-storm", attrs);
-        }else
-            return false;
-    }
-
-    function fakeKillRule(entity: EntityState){
-        if(entity.attributes.wind <= 8.75)
-            return true;
-
-        return false;
-    }
-
     const spawn: SpawnKillOut["spawn"] = [];
-    const spawnAttempt = fakeSpawnRule();
+    const spawnAttempt = fakeSpawnRule(worldDef);
     if(spawnAttempt)
         spawn.push(spawnAttempt);
 
@@ -130,29 +102,51 @@ function doSpawnKill(prevState: WorldState, evolveOut: EvolveOut, worldDef: Fake
     };
 }
 
-function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut: EvolveOut, spawnKillOut: SpawnKillOut, worldDef: FakeWorldDef){
-    const fakeRecordableAttrDef = ['latitude', 'longitude', 'wind'];
-    function fakeNameAnnotationRule(nextEntState: EntityState, tick: number, prevEntRec?: EntityRecord){
-        let existingName: string | false = false;
-        if(prevEntRec){
-            for(let a of prevEntRec.annotations.toReversed()){
-                if(a.annotationType === 'name'){
-                    existingName = a.value.toString();
-                    break;
-                }
-            }
-        }
+function fakeSpawnRule_Generic(latitude: number, longitude: number){
+    const ID = generateEntityId();
+    const dir = Math.random() * 2 * Math.PI;
+    const attrs: EntityAttributeCollection = {
+        latitude: latitude,
+        longitude: longitude,
+        sh: Number(latitude < 0),
+        wind: 25 + Math.random() * 15,
+        motionX: 12 * Math.cos(dir),
+        motionY: 12 * Math.sin(dir),
+        numeral: ID
+    };
+    return new EntityState(ID, "test-storm", attrs);
+}
 
-        let nameToAdd: string | false = false;
-        if(!existingName && nextEntState.attributes.wind >= 35)
-            nameToAdd = fakeNameListFetch();
-        if(nextEntState.attributes.wind >= 1025 && existingName !== "Collin")
-            nameToAdd = "Collin";
-        if(nameToAdd)
-            return new EntityAnnotation('name', tick, nameToAdd);
+function fakeSpawnRule_RandomLocation(worldDef: FakeWorldDef){
+    let sanity = 10000;
+    let lat: number;
+    let long: number;
+    do{
+        lat = Math.asin(Math.random() * 2 - 1) * RAD_TO_DEG;
+        long = Math.random() * 360 - 180;
+        sanity--;
+    }while(fakeLandDataExtractor(worldDef, lat, long) > 0 && sanity > 0);
+    return fakeSpawnRule_Generic(lat, long);
+}
 
+function fakeSpawnRule(worldDef: FakeWorldDef){
+    if(Math.random() < 0.01){
+        return fakeSpawnRule_RandomLocation(worldDef);
+    }else
         return false;
-    }
+}
+
+function fakeKillRule(entity: EntityState){
+    if(entity.attributes.wind <= 8.75)
+        return true;
+
+    return false;
+}
+
+
+// -- Record Phase -- //
+
+function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut: EvolveOut, spawnKillOut: SpawnKillOut, worldDef: FakeWorldDef){
 
     const nextEntityRecordsById: {[key: EntityID]: EntityRecord} = Object.assign({}, prevRecord.entityRecordsById);
 
@@ -161,31 +155,74 @@ function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut
     for(let e of [...evolveOut.arr, ...spawnKillOut.spawn]){
         const dead = spawnKillOut.kill[e.id];
         const prevEntRec: EntityRecord | undefined = prevRecord.entityRecordsById[e.id];
-        const nameAnnotation = dead ? false : fakeNameAnnotationRule(e, nextTick, prevEntRec);
-        if(isSynoptic || nameAnnotation || dead || !prevEntRec){
-            const nextEntRecData: EntityRecordConstructorData = prevEntRec ? {
-                appendTo: prevEntRec
-            } : {
-                appendTo: undefined,
-                id: e.id,
-                type: e.type,
-                fromTick: nextTick,
-                spawnTick: nextTick
-            };
-            if(isSynoptic && !dead){
-                const attrData: Mut<EntityAttributeCollection> = {};
-                for(let a of fakeRecordableAttrDef)
-                    attrData[a] = e.attributes[a];
-                nextEntRecData.attributeData = [attrData];
-            }
-            if(nameAnnotation)
-                nextEntRecData.annotations = [nameAnnotation];
-            if(dead)
-                nextEntRecData.deathTick = nextTick;
-
-            nextEntityRecordsById[e.id] = new EntityRecord(nextEntRecData);
-        }
+        nextEntityRecordsById[e.id] = doRecordSingleEntity(e, dead, nextTick, isSynoptic, prevEntRec);
     }
 
     return new WorldStateRecord(prevRecord.fromTick, nextTick, [...Object.values(nextEntityRecordsById)]);
+}
+
+const fakeRecordableAttrDef = ['latitude', 'longitude', 'wind'];
+
+function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick: number, isSynoptic: boolean, prevEntityRecord?: EntityRecord): EntityRecord{
+    const nameAnnotation = dead ? false : fakeNameAnnotationRule(nextEntityState, tick, prevEntityRecord);
+    if(isSynoptic || nameAnnotation || dead || !prevEntityRecord){
+        const nextEntRecData: EntityRecordConstructorData = prevEntityRecord ? {
+            appendTo: prevEntityRecord
+        } : {
+            appendTo: undefined,
+            id: nextEntityState.id,
+            type: nextEntityState.type,
+            fromTick: tick,
+            spawnTick: tick
+        };
+        if(isSynoptic && !dead){
+            const attrData: Mut<EntityAttributeCollection> = {};
+            for(let a of fakeRecordableAttrDef)
+                attrData[a] = nextEntityState.attributes[a];
+            nextEntRecData.attributeData = [attrData];
+        }
+        if(nameAnnotation)
+            nextEntRecData.annotations = [nameAnnotation];
+        if(dead)
+            nextEntRecData.deathTick = nextEntRecData.untilTick = tick;
+
+        return new EntityRecord(nextEntRecData);
+    }
+
+    return prevEntityRecord;
+}
+
+function fakeNameAnnotationRule(nextEntState: EntityState, tick: number, prevEntRec?: EntityRecord){
+    let existingName: string | false = false;
+    if(prevEntRec){
+        const fetched = prevEntRec.fetchAnnotationValue('name', tick);
+        if(fetched !== null)
+            existingName = fetched.toString();
+    }
+
+    let nameToAdd: string | false = false;
+    if(!existingName && nextEntState.attributes.wind >= 35)
+        nameToAdd = fakeNameListFetch();
+    if(nextEntState.attributes.wind >= 1025 && existingName !== "Collin")
+        nameToAdd = "Collin";
+    if(nameToAdd)
+        return new EntityAnnotation('name', tick, nameToAdd);
+
+    return false;
+}
+
+
+// extraneous user spawn functionality - not part of the worldstep per se
+export function arbitraryUserSpawn(worldState: WorldState, record: WorldStateRecord, worldDef: FakeWorldDef, coords?: {latitude: number, longitude: number}): {state: WorldState, record: WorldStateRecord}{
+    let spawnedSystem: EntityState;
+    if(coords)
+        spawnedSystem = fakeSpawnRule_Generic(coords.latitude, coords.longitude);
+    else
+        spawnedSystem = fakeSpawnRule_RandomLocation(worldDef);
+
+    const spawnedSystemRecord = doRecordSingleEntity(spawnedSystem, false, worldState.tick, worldState.tick % worldDef.ticksPerSynopticPoint === 0);
+    const modifiedWorldState = new WorldState(worldState.tick, [...worldState.entities, spawnedSystem]);
+    const modifiedWorldStateRecord = new WorldStateRecord(record.fromTick, worldState.tick, [...record.entityRecords, spawnedSystemRecord]);
+
+    return {state: modifiedWorldState, record: modifiedWorldStateRecord};
 }

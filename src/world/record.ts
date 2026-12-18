@@ -64,6 +64,8 @@ export class EntityRecord{
     readonly attributeRecord: readonly EntityAttributeCollection[];
     readonly annotations: readonly EntityAnnotation[];
 
+    #annotationFetchCache: {[type: string]: {[tick: number]: string | number | null}};
+
     constructor(data: EntityRecordConstructorData){
         if(data.appendTo){
             this.id = data.appendTo.id;
@@ -84,6 +86,7 @@ export class EntityRecord{
             this.attributeRecord = data.attributeData ? [...data.attributeData] : [];
             this.annotations = data.annotations ? [...data.annotations] : [];
         }
+        this.#annotationFetchCache = {};
     }
 
     // get untilTick(){
@@ -103,6 +106,24 @@ export class EntityRecord{
 
     kill(deathTick: number){
         return new EntityRecord({appendTo: this, deathTick});
+    }
+
+    // maybe better-placed elsewhere
+    fetchAnnotationValue(type: string, tick: number){
+        const cache = this.#annotationFetchCache;
+        const cachePerType = cache[type] || (cache[type] = {});
+        if(cachePerType[tick] !== undefined)
+            return cachePerType[tick];
+
+        let found: string | number | null = null;
+        for(let a of this.annotations.toReversed()){
+            if(a.annotationType === type && a.effectiveTick <= tick){
+                found = a.value;
+                break;
+            }
+        }
+        cachePerType[tick] = found;
+        return found;
     }
 }
 
