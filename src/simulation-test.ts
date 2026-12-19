@@ -2,6 +2,9 @@ import { RAD_TO_DEG } from './util';
 // import { getMaps } from './worldmap';
 import { GeoCoordinate } from './geocoordinate';
 
+// Former test simulation module used prior to `world` being
+// implemented; being kept for reference for now
+
 interface EnvData{
     mapData: ImageData;
 }

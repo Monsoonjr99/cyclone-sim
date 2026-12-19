@@ -72,7 +72,7 @@ function doEvolve(prevState: WorldState, worldDef: FakeWorldDef): EvolveOut{
     let outArr: EvolveOut["arr"] = [];
     let outIdMap: EvolveOut["idMap"] = {};
     for(let e of prevState.entities){
-        const nextAttrs = fakeEvolveTransform(worldDef, e.attributes);
+        const nextAttrs = fakeEvolveTransform(worldDef, prevState.tick, e.attributes);
         const nextEntity = new EntityState(e.id, e.type, nextAttrs);
         outArr.push(nextEntity);
         outIdMap[nextEntity.id] = nextEntity;
@@ -88,7 +88,7 @@ function doEvolve(prevState: WorldState, worldDef: FakeWorldDef): EvolveOut{
 
 function doSpawnKill(prevState: WorldState, evolveOut: EvolveOut, worldDef: FakeWorldDef): SpawnKillOut{
     const spawn: SpawnKillOut["spawn"] = [];
-    const spawnAttempt = fakeSpawnRule(worldDef);
+    const spawnAttempt = fakeSpawnRule(worldDef, prevState.tick);
     if(spawnAttempt)
         spawn.push(spawnAttempt);
 
@@ -117,21 +117,29 @@ function fakeSpawnRule_Generic(latitude: number, longitude: number){
     return new EntityState(ID, "test-storm", attrs);
 }
 
-function fakeSpawnRule_RandomLocation(worldDef: FakeWorldDef){
+function fakeSpawnRule_RandomLocation(worldDef: FakeWorldDef, hem?: number){
     let sanity = 10000;
     let lat: number;
     let long: number;
     do{
-        lat = Math.asin(Math.random() * 2 - 1) * RAD_TO_DEG;
+        if(hem === 0)
+            lat = Math.asin(Math.random()) * RAD_TO_DEG;
+        else if(hem === 1)
+            lat = Math.asin(-Math.random()) * RAD_TO_DEG;
+        else
+            lat = Math.asin(Math.random() * 2 - 1) * RAD_TO_DEG;
         long = Math.random() * 360 - 180;
         sanity--;
     }while(fakeLandDataExtractor(worldDef, lat, long) > 0 && sanity > 0);
     return fakeSpawnRule_Generic(lat, long);
 }
 
-function fakeSpawnRule(worldDef: FakeWorldDef){
-    if(Math.random() < 0.01){
-        return fakeSpawnRule_RandomLocation(worldDef);
+function fakeSpawnRule(worldDef: FakeWorldDef, tick: number){
+    const hemisphereBias = -Math.cos(2 * Math.PI * tick / (24 * 365.25) - Math.PI / 3);
+    if(Math.random() < 0.009 + (hemisphereBias + 1) / 2 * 0.004){
+        if(Math.random() < 0.5 - hemisphereBias * 0.46)
+            return fakeSpawnRule_RandomLocation(worldDef, 1);
+        return fakeSpawnRule_RandomLocation(worldDef, 0);
     }else
         return false;
 }
@@ -202,7 +210,7 @@ function fakeNameAnnotationRule(nextEntState: EntityState, tick: number, prevEnt
 
     let nameToAdd: string | false = false;
     if(!existingName && nextEntState.attributes.wind >= 35)
-        nameToAdd = fakeNameListFetch();
+        nameToAdd = fakeNameListFetch(nextEntState.attributes.latitude < 0);
     if(nextEntState.attributes.wind >= 1025 && existingName !== "Collin")
         nameToAdd = "Collin";
     if(nameToAdd)

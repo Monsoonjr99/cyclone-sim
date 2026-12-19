@@ -73,7 +73,7 @@ function extractMapDataValue(mapData : ImageData, latitude : number, longitude :
 
 // -- fake transform for testing purposes -- //
 
-export function fakeEvolveTransform(worldDef: FakeWorldDef, input: TransformIO): TransformIO{
+export function fakeEvolveTransform(worldDef: FakeWorldDef, tick: number, input: TransformIO): TransformIO{
     const testStorm: Mut<TransformIO> = Object.assign(Object.create(null), input);
     const oldPos = {latitude: testStorm.latitude, longitude: testStorm.longitude};
     const motion = {x: testStorm.motionX, y: testStorm.motionY};
@@ -82,17 +82,31 @@ export function fakeEvolveTransform(worldDef: FakeWorldDef, input: TransformIO):
     const oldDir = Math.atan2(motion.y, motion.x);
     testStorm.latitude = newPos.latitude;
     testStorm.longitude = newPos.longitude;
-    const rotateMotionBy = newDir - oldDir + (Math.random() - 0.5) * (Math.PI / 8);
-    testStorm.motionX = motion.x * Math.cos(rotateMotionBy) - motion.y * Math.sin(rotateMotionBy);
-    testStorm.motionY = motion.x * Math.sin(rotateMotionBy) + motion.y * Math.cos(rotateMotionBy);
+    const rotateMotionBy = newDir - oldDir;
+    let newMotionX = motion.x * Math.cos(rotateMotionBy) - motion.y * Math.sin(rotateMotionBy);
+    let newMotionY = motion.x * Math.sin(rotateMotionBy) + motion.y * Math.cos(rotateMotionBy);
+    newMotionX += Math.random() * 1.4 - 0.7 + Number(Math.random() < 0.35) * (Math.random() * 6 - 3);
+    newMotionY += Math.random() * 1.4 - 0.7 + Number(Math.random() < 0.35) * (Math.random() * 6 - 3);
+    if(Math.hypot(newMotionX, newMotionY) > 18){
+        const s = Math.hypot(newMotionX, newMotionY) / 18;
+        newMotionX /= s;
+        newMotionY /= s;
+    }
+    testStorm.motionX = newMotionX;
+    testStorm.motionY = newMotionY;
+
     const landVal = fakeLandDataExtractor(worldDef, testStorm.latitude, testStorm.longitude);
+    const hemisphereBias = -Math.cos(2 * Math.PI * tick / (24 * 365.25) - Math.PI / 3);
     if(landVal === 2){
         testStorm.wind += (Math.random() - 1.7) * 4.375;
         testStorm.mountainShredded = 1;
     }else if(landVal === 1)
         testStorm.wind += (Math.random() - 0.7) * 4.375;
     else
-        testStorm.wind += (Math.random() - 0.48) * 4.375;
+        testStorm.wind += (Math.random() - 0.5 + 0.05 * ((testStorm.sh ? -1 : 1) * hemisphereBias + 1) / 2) * 4.375;
+    const hemisphereCorrectness = (testStorm.sh ? -1 : 1) * testStorm.latitude;
+    if(hemisphereCorrectness < 0)
+        testStorm.wind += 0.15 * hemisphereCorrectness;
     if(testStorm.mountainShredded){
         if(testStorm.wind > 50)
             testStorm.wind -= (testStorm.wind - 50) * 0.1;
