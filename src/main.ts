@@ -29,6 +29,18 @@ function iconRotationRate(wind: number){
     return wind * Math.PI / 52.5;
 }
 
+function advanceWorldAndFollow(world: World, steps?: number){
+    world.advance(steps);
+    setLiveTick(world.tick);
+    if(selectedStorm !== undefined){
+        const e = world.getEntityById(selectedStorm);
+        if(e){
+            const selStormAttrs = e.attributes;
+            viewer.focus(selStormAttrs.latitude, selStormAttrs.longitude);
+        }
+    }
+}
+
 let running = false;
 let lastUpdate = 0;
 let clock = <HTMLDivElement>document.querySelector('#clock');
@@ -151,15 +163,16 @@ canvas.setDraw((ctx, time)=>{
             lastUpdate += elapsedTicksSinceLastUpdate * TICK_FRAME_DELAY;
             // simulation_test(elapsedTicksSinceLastUpdate, liveTick);
             // setLiveTick(liveTick + elapsedTicksSinceLastUpdate);
-            world.advance(elapsedTicksSinceLastUpdate);
-            setLiveTick(world.tick);
-            if(selectedStorm !== undefined){
-                const e = world.getEntityById(selectedStorm);
-                if(e){
-                    const selStormAttrs = e.attributes;
-                    viewer.focus(selStormAttrs.latitude, selStormAttrs.longitude);
-                }
-            }
+            advanceWorldAndFollow(world, elapsedTicksSinceLastUpdate);
+            // world.advance(elapsedTicksSinceLastUpdate);
+            // setLiveTick(world.tick);
+            // if(selectedStorm !== undefined){
+            //     const e = world.getEntityById(selectedStorm);
+            //     if(e){
+            //         const selStormAttrs = e.attributes;
+            //         viewer.focus(selStormAttrs.latitude, selStormAttrs.longitude);
+            //     }
+            // }
         }
         clock.innerText = tickToFormattedDate(liveTick, TEST_START_YEAR);
         pruneStormIconAnchors();
@@ -203,7 +216,7 @@ canvas.handleClick((x, y)=>{
                 if(stormIconClicked)
                     break;
             }
-            if(!stormIconClicked && selectedStorm)
+            if(!stormIconClicked && selectedStorm !== undefined)
                 selectedStorm = undefined;
         }
     }
@@ -274,10 +287,12 @@ function togglePause(){
     if(running){
         running = false;
         runPauseButton.innerText = 'Run';
+        stepButton.disabled = false;
     }else{
         lastUpdate = performance.now();
         running = true;
         runPauseButton.innerText = 'Pause';
+        stepButton.disabled = true;
     }
 }
 
@@ -285,6 +300,13 @@ const runPauseButton = <HTMLButtonElement>document.querySelector('#run-pause-but
 
 runPauseButton.addEventListener('mouseup', e=>{
     togglePause();
+});
+
+const stepButton = <HTMLButtonElement>document.querySelector('#step-button');
+
+stepButton.addEventListener('mouseup', e=>{
+    if(world && !running)
+        advanceWorldAndFollow(world);
 });
 
 const debugCmdLine = <HTMLInputElement>document.querySelector('#debug-cmd-line');
@@ -299,6 +321,8 @@ document.body.addEventListener('keydown', e=>{
 
     if(e.code === "Space"){
         togglePause();
+    }else if(e.code === "KeyA" && world && !running){
+        advanceWorldAndFollow(world);
     }else if(e.code === "ArrowUp" && !debugTray.classList.contains(COLLAPSED)){
         debugCmdLine.focus();
         debugCmdLine.value = prevCmd;

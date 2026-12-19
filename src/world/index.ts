@@ -35,7 +35,7 @@ async function loadWorld(){
             return worldState.tick;
         },
 
-        advance(ticks: number){
+        advance(ticks: number = 1){
             for(let i = 0; i < ticks; i++){
                 ({state: worldState, record: mainRecord} = doWorldstep(worldState, mainRecord, worldDef));
             }
