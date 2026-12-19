@@ -9,6 +9,18 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.2 (2026-12-19)
+
+* A hefty amount of under-the-hood work on Cyclone Simulator's *world* system:
+    * Defining basic constructs for simulation/world elements and future data-driven definitions of those elements
+    * Rough skeleton of the new system implemented with the test simulation ported over
+* Some changes to the test simulation to make things a little more interesting
+    * More chaotic steering with speed variation
+    * Some basic seasonality between the hemispheres
+    * Storms weaken after crossing the equator into the wrong hemisphere
+    * Northern and southern hemispheres now have separate name lists
+* Fixed clicking overlapping storm icons selecting the lower one
+
 ## Alpha v1.1.2 (2026-11-30)
 
 * Fixed not being able to select storms when the center of their icon is just off the edge of the canvas
