@@ -226,3 +226,22 @@ export function arbitraryUserSpawn(worldState: WorldState, record: WorldStateRec
 
     return {state: modifiedWorldState, record: modifiedWorldStateRecord, spawnedEntityId: spawnedSystem.id};
 }
+
+// similar to previous but for modifying an entity's attributes (i.e. for nuke command)
+export function arbitraryUserEntityMod(worldState: WorldState, record: WorldStateRecord, worldDef: FakeWorldDef, entityId: EntityID, modifiedAttrs: EntityAttributeCollection): {state: WorldState, record: WorldStateRecord}{
+    const oldEntity = worldState.entitiesById[entityId];
+    const oldEntityRecord = record.entityRecordsById[entityId];
+    const mutEntityById: Mut<typeof worldState.entitiesById> = Object.assign({}, worldState.entitiesById);
+    const mutEntityRecById: Mut<typeof record.entityRecordsById> = Object.assign({}, record.entityRecordsById);
+    if(oldEntity === undefined)
+        return {state: worldState, record};
+
+    const modifiedEntity = new EntityState(entityId, oldEntity.type, modifiedAttrs);
+    const modifiedSystemRecord = doRecordSingleEntity(modifiedEntity, false, worldState.tick, worldState.tick % worldDef.ticksPerSynopticPoint === 0, oldEntityRecord);
+    mutEntityById[entityId] = modifiedEntity;
+    mutEntityRecById[entityId] = modifiedSystemRecord;
+    const modifiedWorldState = new WorldState(worldState.tick, [...Object.values(mutEntityById)]);
+    const modifiedWorldStateRecord = new WorldStateRecord(record.fromTick, worldState.tick, [...Object.values(mutEntityRecById)]);
+
+    return {state: modifiedWorldState, record: modifiedWorldStateRecord};
+}

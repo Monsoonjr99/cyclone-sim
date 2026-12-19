@@ -65,6 +65,7 @@ export class MapLayerDefinition{
 
 
 export type FakeWorldDef = {
+    displayMap: HTMLImageElement,
     mapData: ImageData,
     ticksPerSynopticPoint: number
 };

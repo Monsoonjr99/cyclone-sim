@@ -1,39 +1,19 @@
 import * as canvas from "./canvas";
 import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors } from "./drawing";
 import * as viewer from "./mapviewwindow";
-import { getMaps } from "./world/loaddata";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
-// import { simulationState_test, simulationRecord_test, simulation_test, TestStorm, TestStormRecord, randomSpawn_test, init as initSimulation } from "./simulation-test";
-import { FakeWorldDef } from './world/worlddef';
-import { WorldState, EntityID } from './world/worldstate';
-import { WorldStateRecord, EntityRecord } from './world/record';
-import { doWorldstep, arbitraryUserSpawn } from './world/worldstep';
+import loadWorld from './world';
+import { EntityID, World } from './world';
 import doDebugCmd from "./debug-cmd";
 import { zeroPad } from "./util";
 
 const VERSION = "Alpha v1.2";
 
 
-let mapImage : HTMLImageElement;
-let ready = false;
+let world : World | undefined;
 
-let fakeWorldDef: FakeWorldDef;
-let testWorldState = new WorldState(0, []);
-let testWorldStateRecord = new WorldStateRecord(0, 0, []);
-
-getMaps().then(maps => {
-    mapImage = maps.mapImage;
-    if(maps.mapData !== null){
-        // initSimulation({
-        //     mapData: maps.mapData
-        // });
-        fakeWorldDef = {
-            mapData: maps.mapData,
-            ticksPerSynopticPoint: 6
-        };
-        ready = true;
-    }else
-        console.error("Map data failed to load");
+loadWorld().then(w=>{
+    world = w;
 });
 
 let selectedStorm : EntityID | undefined;
@@ -58,8 +38,8 @@ const TICK_FRAME_DELAY = 10; // real time milliseconds per simulated tick (has n
 canvas.setDraw((ctx, time)=>{
     ctx.fillStyle = '#0A379B';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if(ready){
-        viewer.drawMap(ctx, mapImage);
+    if(world){
+        viewer.drawMap(ctx, world.displayMap);
         const mousePos = canvas.getMousePos();
         const mouseCoord = viewer.canvasToMapCoordinate(mousePos.x, mousePos.y);
 
@@ -91,11 +71,9 @@ canvas.setDraw((ctx, time)=>{
             '5': 'rgb(250,140,250)'
         };
 
-        function drawTestStormTrack(testStorm: EntityID){
-            // let record: TestStormRecord[];
-            const record = testWorldStateRecord.entityRecordsById[testStorm];
+        function drawTestStormTrack(testStorm: EntityID, world: World){
+            const record = world.getEntityRecordById(testStorm);
             if(record){
-                // record = <TestStormRecord[]>simulationRecord_test.get(testStorm);
                 const pathRecord = (()=>{
                     let r: {latitude: number, longitude: number}[] = [];
                     for(let rec of record.attributeRecord)
@@ -115,21 +93,21 @@ canvas.setDraw((ctx, time)=>{
         }
 
         if(selectedStorm !== undefined)
-            drawTestStormTrack(selectedStorm);
+            drawTestStormTrack(selectedStorm, world);
         else{
-            for(let i = 0; i < testWorldState.entities.length; i++){
-                drawTestStormTrack(testWorldState.entities[i].id);
+            for(let e of world.entities('test-storm')){
+                drawTestStormTrack(e.id, world);
             }
         }
 
-        for(let entity of testWorldState.entities){
+        for(let entity of world.entities()){
             const attributes = entity.attributes;
             const coords = viewer.mapToCanvasCoordinates(attributes.latitude, attributes.longitude, 1.5);
             const symbol = getSymbol(attributes.wind);
             const color = colorScale[symbol];
             const desLabel = (()=>{
-                const nameAnnotation = testWorldStateRecord.entityRecordsById[entity.id]?.fetchAnnotationValue('name', testWorldState.tick);
-                if(nameAnnotation !== null)
+                const nameAnnotation = world.getEntityRecordById(entity.id)?.fetchAnnotationValue('name', world.tick);
+                if(nameAnnotation !== null && nameAnnotation !== undefined)
                     return nameAnnotation.toString();
                 else if(attributes.numeral !== undefined)
                     return zeroPad(attributes.numeral, 3);
@@ -173,21 +151,15 @@ canvas.setDraw((ctx, time)=>{
             lastUpdate += elapsedTicksSinceLastUpdate * TICK_FRAME_DELAY;
             // simulation_test(elapsedTicksSinceLastUpdate, liveTick);
             // setLiveTick(liveTick + elapsedTicksSinceLastUpdate);
-            for(let i = 0; i < elapsedTicksSinceLastUpdate; i++){
-                ({state: testWorldState, record: testWorldStateRecord} = doWorldstep(testWorldState, testWorldStateRecord, fakeWorldDef));
+            world.advance(elapsedTicksSinceLastUpdate);
+            setLiveTick(world.tick);
+            if(selectedStorm !== undefined){
+                const e = world.getEntityById(selectedStorm);
+                if(e){
+                    const selStormAttrs = e.attributes;
+                    viewer.focus(selStormAttrs.latitude, selStormAttrs.longitude);
+                }
             }
-            setLiveTick(testWorldState.tick);
-            if(selectedStorm && testWorldState.entitiesById[selectedStorm]){
-                const selStormAttrs = testWorldState.entitiesById[selectedStorm].attributes;
-                viewer.focus(selStormAttrs.latitude, selStormAttrs.longitude);
-            }
-            // delete dead storm records for now; plug memory leak
-            let aliveStormRecords: EntityRecord[] = [];
-            for(let rec of testWorldStateRecord.entityRecords){
-                if(rec.deathTick === false)
-                    aliveStormRecords.push(rec);
-            }
-            testWorldStateRecord = new WorldStateRecord(testWorldStateRecord.fromTick, testWorldStateRecord.untilTick, aliveStormRecords);
         }
         clock.innerText = tickToFormattedDate(liveTick, TEST_START_YEAR);
         pruneStormIconAnchors();
@@ -200,7 +172,7 @@ canvas.setDraw((ctx, time)=>{
 });
 
 canvas.handleClick((x, y)=>{
-    if(ready){
+    if(world){
         if(stormToSpawn){
             let LatLong = viewer.canvasToMapCoordinate(x, y);
             stormToSpawn.latitude = LatLong.latitude;
@@ -208,17 +180,15 @@ canvas.handleClick((x, y)=>{
             // stormToSpawn.sh = LatLong.latitude < 0;
             // stormToSpawn.wind = 25 + Math.random() * 15;
             // simulationState_test.push(stormToSpawn);
-            let spawnId: number;
-            ({state: testWorldState, record: testWorldStateRecord, spawnedEntityId: spawnId} = arbitraryUserSpawn(testWorldState, testWorldStateRecord, fakeWorldDef, {
-                latitude: stormToSpawn.latitude,
-                longitude: stormToSpawn.longitude
-            }));
-            anchorStormIconRotation(spawnId, iconRotationRate(testWorldState.entitiesById[spawnId].attributes.wind), performance.now(), anchorStormIconRotation("spawn", iconRotationRate(stormToSpawn.wind), performance.now()));
+            const spawnId = world.userSpawn(stormToSpawn.latitude, stormToSpawn.longitude);
+            const spawnedEntity = world.getEntityById(spawnId);
+            if(spawnedEntity)
+                anchorStormIconRotation(spawnId, iconRotationRate(spawnedEntity.attributes.wind), performance.now(), anchorStormIconRotation("spawn", iconRotationRate(stormToSpawn.wind), performance.now()));
             stormToSpawn = undefined;
             spawnModeButton.innerText = 'Spawn';
         }else{
             let stormIconClicked = false;
-            for(let storm of testWorldState.entities.toReversed()){
+            for(let storm of world.entities('test-storm', true)){
                 let XY = viewer.mapToCanvasCoordinates(storm.attributes.latitude, storm.attributes.longitude, 1.5);
                 for(let c of XY){
                     if(Math.hypot(x - c.x, y - c.y) < iconSize() / 2){
@@ -240,17 +210,17 @@ canvas.handleClick((x, y)=>{
 });
 
 canvas.handleDrag((dx, dy, end)=>{
-    if(ready)
+    if(world)
         viewer.panXY(dx, dy);
 });
 
 canvas.handleScroll((amt, x, y)=>{
-    if(ready)
+    if(world)
         viewer.changeZoom(-amt, x, y);
 });
 
 canvas.handlePinch((ratio)=>{
-    if(ready)
+    if(world)
         viewer.changeZoomByRatio(1 / ratio);
 });
 
@@ -352,7 +322,7 @@ debugCmdLine.addEventListener('keydown', e=>{
         return;
     }else if(e.key === "Enter"){
         prevCmd = debugCmdLine.value;
-        const cmdOut = doDebugCmd(debugCmdLine.value);
+        const cmdOut = world ? doDebugCmd(world, debugCmdLine.value) : "World Not Loaded";
         if(cmdOut !== ""){
             const li = document.createElement('li');
             li.innerText = cmdOut;
@@ -371,6 +341,6 @@ debugCmdLine.addEventListener('keydown', e=>{
 const debugButton = <HTMLButtonElement>document.querySelector('#debug-button');
 
 debugButton.addEventListener('mouseup', e=>{
-    for(let i = 0; i < 5 && testWorldState.entities.length < 100; i++)
-        ({state: testWorldState, record: testWorldStateRecord} = arbitraryUserSpawn(testWorldState, testWorldStateRecord, fakeWorldDef));
+    if(world)
+        world.debugMassSpawn();
 });

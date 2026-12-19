@@ -1,12 +1,13 @@
 import { simulationState_test, TestStorm } from './simulation-test';
 import { zeroPad } from './util';
+import { World } from './world';
 
-export default function(cmd: string){
+export default function(world: World, cmd: string){
     if(/^\//.test(cmd))
         cmd = cmd.slice(1);
     const tokens = tokenize(cmd);
     if(tokens.length > 0)
-        return parseCmd(tokens);
+        return parseCmd(world, tokens);
     else
         return "";
 }
@@ -60,21 +61,21 @@ function tokenize(cmd: string): Token[] {
     return finalTokens;
 }
 
-function parseCmd(tokenList: Token[]){
+function parseCmd(world: World, tokenList: Token[]){
     const cmd = tokenList[0];
     if(cmd.type === TokenType.Error)
         return cmd.val;
     if(cmd.type !== TokenType.Word)
         return `ERR - Unexpected token "${cmd.val}"`;
     if(Commands.hasOwnProperty(cmd.val))
-        return Commands[cmd.val](tokenList.slice(1));
+        return Commands[cmd.val](world, tokenList.slice(1));
 
     return `ERR - Command not found "${cmd.val}"`;
 }
 
-const Commands: {[key: string]: (args: Token[])=>string} = {};
+const Commands: {[key: string]: (world: World, args: Token[])=>string} = {};
 
-Commands.nuke = function(args: Token[]){
+Commands.nuke = function(world: World, args: Token[]){
     if(args.length > 2)
         return `ERR - Unexpected argument "${args[1].val}" #3 for cmd "nuke"; expected 0-2 arguments`;
 
@@ -93,47 +94,27 @@ Commands.nuke = function(args: Token[]){
             return `ERR - Unexpected argument of type "${TokenType[t.type]}" for cmd "nuke"; expected "Word | Number | DoubleQuote | SingleQuote"`;
     }
 
-    if(simulationState_test.length > 0){
-        let target: TestStorm;
-        if(seek !== undefined){
-            let found: TestStorm | undefined;
-            for(let s of simulationState_test){
-                if(
-                   quoted ? (
-                       (s.name !== undefined && s.name === seek) ||
-                       (s.numeral !== undefined && zeroPad(s.numeral, 3) === seek)
-                   ) :
-                   (s.name !== undefined && s.name.toLowerCase() === seek.toLowerCase())
-                  )
-                    found = s;
-            }
-            if(!found)
-                return "Nuked 0 storms";
+    const nukeResult = world.debugNukeCommand(nukeAmt, quoted, seek);
 
-            target = found;
-        }else
-            target = simulationState_test[Math.floor(Math.random()*simulationState_test.length)];
-
-        target.mountainShredded = false;
-        target.wind += nukeAmt;
-        return `Nuked storm #${target.numeral !== undefined ? target.numeral.toString().padStart(3, "0") : "NULL"}${target.name !== undefined ? " (\"" + target.name + "\")" : ""} by ${Math.round(nukeAmt)} kt`;
-    }else
+    if(nukeResult === null)
         return "Nuked 0 storms";
+
+    return `Nuked storm #${nukeResult.numeral !== undefined ? nukeResult.numeral.toString().padStart(3, "0") : "NULL"}${nukeResult.name !== null ? " (\"" + nukeResult.name + "\")" : ""} by ${Math.round(nukeAmt)} kt`;
 }
 
-Commands.clear = function(args: Token[]){
+Commands.clear = function(world: World, args: Token[]){
     const debugTrayOut = <HTMLUListElement>document.querySelector('.cmd-line-out ul');
     debugTrayOut.innerHTML = "";
     return "";
 }
 
-Commands.collapse = function(args: Token[]){
+Commands.collapse = function(world: World, args: Token[]){
     const debugTray = <HTMLDivElement>document.querySelector('#debug-tray');
     debugTray.classList.add('collapsed');
     return "";
 }
 
-Commands.help = function(args: Token[]){
+Commands.help = function(world: World, args: Token[]){
     if(args[0] !== undefined){
         if(args[0].type !== TokenType.Word)
             return `ERR - Unexpected argument of type "${TokenType[args[0].type]}" for cmd "help"; expected "Word"`;
