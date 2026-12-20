@@ -131,6 +131,26 @@ export function mapToCanvasPath(points : {latitude : number, longitude : number}
     return paths;
 }
 
+// calculations for map layer grid
+export function getGridParams(cellSizeGeo: number){
+    cellSizeGeo = (2 * LATITUDE_MAX) / Math.round((2 * LATITUDE_MAX) / cellSizeGeo);
+
+    const box = viewBox();
+    const edgeNorth = Math.ceil(box.north / cellSizeGeo) * cellSizeGeo;
+    const edgeWest = Math.floor(box.west / cellSizeGeo) * cellSizeGeo;
+    const cols = Math.ceil(box.width / cellSizeGeo) + 1;
+    const rows = Math.min(Math.ceil(box.height / cellSizeGeo) + 1, Math.round((edgeNorth + LATITUDE_MAX) / cellSizeGeo));
+
+    const NWCellCenter = new GeoCoordinate(edgeNorth - cellSizeGeo / 2, edgeWest + cellSizeGeo / 2);
+    const topLeftXY = mapToCanvasCoordinates(edgeNorth, edgeWest, 1.5)[0];
+    const cellSizeCanvas = cellSizeGeo / (2 * LATITUDE_MAX) * canvasHeight / zoomAmt();
+    const globalColWest = Math.floor((edgeWest + LONGITUDE_MAX) / cellSizeGeo);
+    const globalRowNorth = Math.floor(-(edgeNorth - LATITUDE_MAX) / cellSizeGeo);
+
+
+    return {topLeftXY, cellSizeCanvas, cols, rows, NWCellCenter, globalColWest, globalRowNorth};
+}
+
 // controls
 export function changeZoom(v : number, anchorX? : number, anchorY? : number){
     let box0 = viewBox();

@@ -2,6 +2,7 @@
 
 const DEFAULT_FONT_FAMILY = "Verdana, Geneva, Tahoma, sans-serif";
 
+
 // -- Storm Icons -- //
 
 const stormIconBody = new Path2D();
@@ -137,6 +138,9 @@ export function pruneStormIconAnchors(){
     stormIconAnchorsLatest = {};
 }
 
+
+// -- Tracks -- //
+
 const trackDot = new Path2D();
 trackDot.arc(0, 0, 1/12, 0, 2 * Math.PI);
 
@@ -180,6 +184,25 @@ export function drawTrack(ctx: CanvasRenderingContext2D, trackPoints: {
             ctx.fill(trackDot);
             ctx.translate(-x, -y);
         }
+    }
+
+    ctx.restore();
+}
+
+
+// -- Map Layers -- //
+
+export function drawColoredSquareGrid(ctx: CanvasRenderingContext2D, x: number, y: number, cellSize: number, gridWidth: number, colorData: string[]){
+    ctx.save();
+
+    ctx.translate(x, y);
+    for(let i = 0; i < colorData.length; i++){
+        ctx.fillStyle = colorData[i];
+        ctx.fillRect(0, 0, Math.ceil(cellSize), Math.ceil(cellSize));
+
+        if(i % gridWidth === gridWidth - 1)
+            ctx.translate(-cellSize * gridWidth, cellSize);
+        ctx.translate(cellSize, 0);
     }
 
     ctx.restore();
