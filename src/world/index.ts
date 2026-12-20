@@ -11,8 +11,11 @@ import { zeroPad, Mut } from '../util';
 // for the world.
 
 export type EntityID = EntityID_;
+export type World = Awaited<ReturnType<typeof loadWorld>>;
 
-async function loadWorld(){
+export let world: World | undefined = undefined;
+
+export async function loadWorld(){
     const maps = await getMaps();
     if(maps.mapData === null)
         throw new Error("Map data failed to load");
@@ -26,7 +29,7 @@ async function loadWorld(){
     let worldState = new WorldState(0, []);
     let mainRecord = new WorldStateRecord(0, 0, []);
 
-    return {
+    const world_ = {
         get displayMap(){
             return worldDef.displayMap;
         },
@@ -118,8 +121,10 @@ async function loadWorld(){
                 return null;
         },
     };
+
+    world = world_;
+
+    return world_;
 }
 
-export type World = Awaited<ReturnType<typeof loadWorld>>;
 
-export default loadWorld;

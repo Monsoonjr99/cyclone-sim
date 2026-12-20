@@ -1,8 +1,8 @@
 import * as canvas from "./canvas";
-import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors, drawColoredSquareGrid } from "./drawing";
+import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors } from "./drawing";
 import * as viewer from "./mapviewwindow";
 import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
-import loadWorld from './world';
+import { loadWorld, world } from './world';
 import { EntityID, World } from './world';
 import doDebugCmd from "./debug-cmd";
 import { zeroPad } from "./util";
@@ -10,11 +10,7 @@ import { zeroPad } from "./util";
 const VERSION = "Alpha v1.2";
 
 
-let world : World | undefined;
-
-loadWorld().then(w=>{
-    world = w;
-});
+loadWorld();
 
 let selectedStorm : EntityID | undefined;
 let stormToSpawn: {latitude: number, longitude: number, wind: number} | undefined;
@@ -47,15 +43,6 @@ let clock = <HTMLDivElement>document.querySelector('#clock');
 const TEST_START_YEAR = 2027;
 const TICK_FRAME_DELAY = 10; // real time milliseconds per simulated tick (has no bearing on rendering framerate)
 
-// test map layer colored square grid
-
-// const gridColors = [
-//     ...(function*(){
-//         for(let i = 0; i < 72 * 144; i++)
-//             yield ['rgba(200, 0, 0, 0.4)', 'rgba(0, 200, 0, 0.4)', 'rgba(230, 230, 230, 0.4)'][Math.floor(Math.random()*3)];
-//     })()
-// ];
-
 
 canvas.setDraw((ctx, time)=>{
     ctx.fillStyle = '#0A379B';
@@ -64,20 +51,6 @@ canvas.setDraw((ctx, time)=>{
         viewer.drawMap(ctx, world.displayMap);
         const mousePos = canvas.getMousePos();
         const mouseCoord = viewer.canvasToMapCoordinate(mousePos.x, mousePos.y);
-
-        // test map layer colored square grid
-
-        // const gridParams = viewer.getGridParams(2.5);
-        //
-        // let gridColorsSliced: string[] = [];
-        // for(let i = 0; i < gridParams.rows; i++){
-        //     for(let j = 0; j < gridParams.cols; j++){
-        //         let I = (gridParams.globalRowNorth + i) * 144 + (gridParams.globalColWest + j) % 144;
-        //         gridColorsSliced.push(gridColors[I]);
-        //     }
-        // }
-        //
-        // drawColoredSquareGrid(ctx, gridParams.topLeftXY.x, gridParams.topLeftXY.y, gridParams.cellSizeCanvas, gridParams.cols, gridColorsSliced);
 
         function getSymbol(wind: number){
             let val = 'D';
@@ -370,7 +343,7 @@ debugCmdLine.addEventListener('keydown', e=>{
         return;
     }else if(e.key === "Enter"){
         prevCmd = debugCmdLine.value;
-        const cmdOut = world ? doDebugCmd(world, debugCmdLine.value) : "World Not Loaded";
+        const cmdOut = doDebugCmd(debugCmdLine.value);
         if(cmdOut !== ""){
             const li = document.createElement('li');
             li.innerText = cmdOut;

@@ -1,13 +1,11 @@
-import { simulationState_test, TestStorm } from './simulation-test';
-import { zeroPad } from './util';
-import { World } from './world';
+import { world } from './world';
 
-export default function(world: World, cmd: string){
+export default function(cmd: string){
     if(/^\//.test(cmd))
         cmd = cmd.slice(1);
     const tokens = tokenize(cmd);
     if(tokens.length > 0)
-        return parseCmd(world, tokens);
+        return parseCmd(tokens);
     else
         return "";
 }
@@ -61,23 +59,26 @@ function tokenize(cmd: string): Token[] {
     return finalTokens;
 }
 
-function parseCmd(world: World, tokenList: Token[]){
+function parseCmd(tokenList: Token[]){
     const cmd = tokenList[0];
     if(cmd.type === TokenType.Error)
         return cmd.val;
     if(cmd.type !== TokenType.Word)
         return `ERR - Unexpected token "${cmd.val}"`;
     if(Commands.hasOwnProperty(cmd.val))
-        return Commands[cmd.val](world, tokenList.slice(1));
+        return Commands[cmd.val](tokenList.slice(1));
 
     return `ERR - Command not found "${cmd.val}"`;
 }
 
-const Commands: {[key: string]: (world: World, args: Token[])=>string} = {};
+const Commands: {[key: string]: (args: Token[])=>string} = {};
 
-Commands.nuke = function(world: World, args: Token[]){
+Commands.nuke = function(args: Token[]){
     if(args.length > 2)
         return `ERR - Unexpected argument "${args[1].val}" #3 for cmd "nuke"; expected 0-2 arguments`;
+
+    if(world === undefined)
+        return `ERR - World not loaded`;
 
     let nukeAmt = 100 + Math.random() * 400;
     let seek: string | undefined;
@@ -102,19 +103,19 @@ Commands.nuke = function(world: World, args: Token[]){
     return `Nuked storm #${nukeResult.numeral !== undefined ? nukeResult.numeral.toString().padStart(3, "0") : "NULL"}${nukeResult.name !== null ? " (\"" + nukeResult.name + "\")" : ""} by ${Math.round(nukeAmt)} kt`;
 }
 
-Commands.clear = function(world: World, args: Token[]){
+Commands.clear = function(args: Token[]){
     const debugTrayOut = <HTMLUListElement>document.querySelector('.cmd-line-out ul');
     debugTrayOut.innerHTML = "";
     return "";
 }
 
-Commands.collapse = function(world: World, args: Token[]){
+Commands.collapse = function(args: Token[]){
     const debugTray = <HTMLDivElement>document.querySelector('#debug-tray');
     debugTray.classList.add('collapsed');
     return "";
 }
 
-Commands.help = function(world: World, args: Token[]){
+Commands.help = function(args: Token[]){
     if(args[0] !== undefined){
         if(args[0].type !== TokenType.Word)
             return `ERR - Unexpected argument of type "${TokenType[args[0].type]}" for cmd "help"; expected "Word"`;
