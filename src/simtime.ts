@@ -1,21 +1,7 @@
 import { DateTime } from 'luxon';
 import { zeroPad } from './util';
 
-// simulation tick values and manipulation functions
-export let liveTick = 0;               // the "present" tick of the simulation
-export let viewTick = 0;               // the tick being viewed by the user
-
-export function setLiveTick(t: number){
-    liveTick = t;
-}
-
-export function advanceLiveTick(): number{
-    return ++liveTick;
-}
-
-export function setViewTick(t: number){
-    viewTick = t;
-}
+// Handling of time in terms of world ticks
 
 // convert tick to real date-and-time string
 export function tickToFormattedDate(t: number, startYear: number): string{

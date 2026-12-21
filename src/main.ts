@@ -1,9 +1,8 @@
 import * as canvas from "./canvas";
 import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors } from "./drawing";
 import * as viewer from "./mapviewwindow";
-import { liveTick, setLiveTick, tickToFormattedDate } from "./simtime";
-import { loadWorld, world } from './world';
-import { EntityID, World } from './world';
+import { tickToFormattedDate } from "./simtime";
+import { loadWorld, world, EntityID, World } from './world';
 import doDebugCmd from "./debug-cmd";
 import { zeroPad } from "./util";
 
@@ -27,7 +26,7 @@ function iconRotationRate(wind: number){
 
 function advanceWorldAndFollow(world: World, steps?: number){
     world.advance(steps);
-    setLiveTick(world.tick);
+    viewTick = world.tick;
     if(selectedStorm !== undefined){
         const e = world.getEntityById(selectedStorm);
         if(e){
@@ -38,6 +37,7 @@ function advanceWorldAndFollow(world: World, steps?: number){
 }
 
 let running = false;
+let viewTick = 0;
 let lastUpdate = 0;
 let clock = <HTMLDivElement>document.querySelector('#clock');
 const TEST_START_YEAR = 2027;
@@ -158,20 +158,9 @@ canvas.setDraw((ctx, time)=>{
         if(running){
             let elapsedTicksSinceLastUpdate = Math.floor((time - lastUpdate) / TICK_FRAME_DELAY);
             lastUpdate += elapsedTicksSinceLastUpdate * TICK_FRAME_DELAY;
-            // simulation_test(elapsedTicksSinceLastUpdate, liveTick);
-            // setLiveTick(liveTick + elapsedTicksSinceLastUpdate);
             advanceWorldAndFollow(world, elapsedTicksSinceLastUpdate);
-            // world.advance(elapsedTicksSinceLastUpdate);
-            // setLiveTick(world.tick);
-            // if(selectedStorm !== undefined){
-            //     const e = world.getEntityById(selectedStorm);
-            //     if(e){
-            //         const selStormAttrs = e.attributes;
-            //         viewer.focus(selStormAttrs.latitude, selStormAttrs.longitude);
-            //     }
-            // }
         }
-        clock.innerText = tickToFormattedDate(liveTick, TEST_START_YEAR);
+        clock.innerText = tickToFormattedDate(viewTick, TEST_START_YEAR);
         pruneStormIconAnchors();
     }else{
         drawStormIcon(ctx, canvas.width/2, canvas.height/2, 300, {
