@@ -20,6 +20,10 @@ function iconSize(){
     return Math.max(MIN_ICON_SIZE / viewer.zoomAmt(), BASE_ICON_SIZE);
 }
 
+function tickDelay(){
+    return BASE_TICK_DELAY / Math.pow(2, speedSetting);
+}
+
 function iconRotationRate(wind: number){
     return wind * Math.PI / 52.5;
 }
@@ -39,9 +43,10 @@ function advanceWorldAndFollow(world: World, steps?: number){
 let running = false;
 let viewTick = 0;
 let lastUpdate = 0;
+let speedSetting = 0;
 let clock = <HTMLDivElement>document.querySelector('#clock');
 const TEST_START_YEAR = 2027;
-const TICK_FRAME_DELAY = 10; // real time milliseconds per simulated tick (has no bearing on rendering framerate)
+const BASE_TICK_DELAY = 30; // real time milliseconds per simulated tick at default speed (has no bearing on rendering framerate)
 
 
 canvas.setDraw((ctx, time)=>{
@@ -156,11 +161,20 @@ canvas.setDraw((ctx, time)=>{
         }
 
         if(running){
-            let elapsedTicksSinceLastUpdate = Math.floor((time - lastUpdate) / TICK_FRAME_DELAY);
-            lastUpdate += elapsedTicksSinceLastUpdate * TICK_FRAME_DELAY;
+            let elapsedTicksSinceLastUpdate = Math.floor((time - lastUpdate) / tickDelay());
+            lastUpdate += elapsedTicksSinceLastUpdate * tickDelay();
             advanceWorldAndFollow(world, elapsedTicksSinceLastUpdate);
         }
-        clock.innerText = tickToFormattedDate(viewTick, TEST_START_YEAR);
+        clock.innerText = tickToFormattedDate(viewTick, TEST_START_YEAR) + (
+            !running ? ' [Paused]' :
+            speedSetting !== 0 ? ` [${
+                speedSetting === 1 ? 'Double' :
+                speedSetting > 1 ? Math.pow(2, speedSetting) + 'x' :
+                speedSetting === -1 ? 'Half' :
+                '1/' + Math.pow(2, -speedSetting)
+            } Speed]` :
+            ''
+        );
         pruneStormIconAnchors();
     }else{
         drawStormIcon(ctx, canvas.width/2, canvas.height/2, 300, {
@@ -295,6 +309,17 @@ stepButton.addEventListener('mouseup', e=>{
         advanceWorldAndFollow(world);
 });
 
+const increaseSpeedButton = <HTMLButtonElement>document.querySelector('#increase-speed');
+const decreaseSpeedButton = <HTMLButtonElement>document.querySelector('#decrease-speed');
+
+increaseSpeedButton.addEventListener('mouseup', e=>{
+    speedSetting = Math.min(speedSetting + 1, 5);
+});
+
+decreaseSpeedButton.addEventListener('mouseup', e=>{
+    speedSetting = Math.max(speedSetting - 1, -5);
+});
+
 const debugCmdLine = <HTMLInputElement>document.querySelector('#debug-cmd-line');
 const debugTray = <HTMLDivElement>document.querySelector('#debug-tray');
 const debugTrayOutBox = <HTMLDivElement>document.querySelector('.cmd-line-out');
@@ -309,6 +334,10 @@ document.body.addEventListener('keydown', e=>{
         togglePause();
     }else if(e.code === "KeyA" && world && !running){
         advanceWorldAndFollow(world);
+    }else if(e.code === "BracketLeft"){
+        speedSetting = Math.max(speedSetting - 1, -5);
+    }else if(e.code === "BracketRight"){
+        speedSetting = Math.min(speedSetting + 1, 5);
     }else if(e.code === "ArrowUp" && !debugTray.classList.contains(COLLAPSED)){
         debugCmdLine.focus();
         debugCmdLine.value = prevCmd;
