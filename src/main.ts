@@ -6,7 +6,7 @@ import { loadWorld, world, EntityID, World } from './world';
 import doDebugCmd from "./debug-cmd";
 import { zeroPad } from "./util";
 
-const VERSION = "Alpha v1.2";
+const VERSION = "Alpha v1.3";
 
 
 loadWorld();

@@ -9,6 +9,20 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.3 (2026-12-22)
+
+* Added map layer rendering
+* Added test SST field with map layer
+    * Map layer toggled by sidebar button or `e` keybind
+    * Currently the field is a plain mathematical curve with respect to latitude, longitude, and time of year; no random noise yet
+* Added simulation speed settings congruent with those of v0.x
+    * Can be changed via sidebar buttons or `[`/`]` keybinds
+* When paused, simulation can now be stepped by a single tick
+    * Sidebar button or `a` keybind
+* Test simulation tweaks
+    * Intensity now governed by SSTs
+    * Steering, while still fairly random, now has subtle biases resembling trade winds in the tropics, westerlies in the mid-latitudes, and poleward recurves
+
 ## Alpha v1.2 (2026-12-19)
 
 * A hefty amount of under-the-hood work on Cyclone Simulator's *world* system:
