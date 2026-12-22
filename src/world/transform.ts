@@ -69,6 +69,10 @@ function extractMapDataValue(mapData : ImageData, latitude : number, longitude :
     return mapData.data[4 * (mapData.width * y + x) + channel];
 }
 
+function lerp(a: number, b: number, p: number){
+    return a + p * (b - a);
+}
+
 
 
 // -- fake transform for testing purposes -- //
@@ -125,4 +129,51 @@ export function fakeLandDataExtractor(worldDef: FakeWorldDef, latitude: number, 
         return 1;
     else
         return 0;
+}
+
+export function fakeSSTField(worldDef: FakeWorldDef, latitude: number, longitude: number, tick: number){
+    const latitudeBiasesPerLongitude = [
+        // [longitude, bias]
+        [-180, -5],
+        [-105, 0],
+        [-90, 10],
+        [-50, 10],
+        [-40, 3],
+        [0, 0],
+        [80, 0],
+        [90, 8],
+        [155, 7],
+        [180, -5],
+    ];
+    let bias = 0;
+    for(let i = 1; i < latitudeBiasesPerLongitude.length; i++){
+        const [l0, b0, l1, b1] = [...latitudeBiasesPerLongitude[i-1], ...latitudeBiasesPerLongitude[i]];
+        if(longitude <= l1){
+            const percent = (longitude - l0) / (l1 - l0);
+            bias = lerp(b0, b1, percent);
+            break;
+        }
+    }
+    const controlPoints = [
+        // [latitude, offSeason, peakSeason]
+        [90, -3, -1],
+        [60 + bias / 3, -1, 6],
+        [55 + bias / 2, 10, 20],
+        [40 + bias, 18, 25],
+        [10 + bias / 5, 28, 30.5],
+        [0, 29, 29]
+    ];
+    const absLatitude = Math.abs(latitude);
+    const seasonCurve = -Math.cos(2 * Math.PI * tick / (24 * 365.25) - Math.PI / 3) / 2 + 0.5;
+    for(let i = 1; i < controlPoints.length; i++){
+        const [l0, o0, p0, l1, o1, p1] = [...controlPoints[i-1], ...controlPoints[i]];
+        if(absLatitude >= l1){
+            const percent = (absLatitude - l0) / (l1 - l0);
+            const o = lerp(o0, o1, percent);
+            const p = lerp(p0, p1, percent);
+            return lerp(o, p, latitude < 0 ? 1 - seasonCurve : seasonCurve);
+        }
+    }
+
+    return 26;
 }

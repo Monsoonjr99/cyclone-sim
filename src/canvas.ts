@@ -9,13 +9,23 @@ const ctx = (()=>{
         throw new Error("Failed to acquire canvas context");
 })();
 
+const mapLayerCanvas = document.createElement("canvas");
+
+const mapLayerCtx = mapLayerCanvas.getContext('2d');
+
+type Layer = {cvs: HTMLCanvasElement, ctx: CanvasRenderingContext2D};
+
+const layers: Layer[] = [];
+if(mapLayerCtx !== null)
+    layers.push({cvs: mapLayerCanvas, ctx: mapLayerCtx});
+
 // Animations //
 
 // the draw function to be used in animation -- defined by user with setDraw()
-let drawFunction : (ctx : CanvasRenderingContext2D, time : number) => void;
+let drawFunction : (ctx : CanvasRenderingContext2D, layers : Layer[], time : number) => void;
 
 // used to define drawFunction
-export function setDraw(drawFunc : (ctx : CanvasRenderingContext2D, time : number) => void){
+export function setDraw(drawFunc : (ctx : CanvasRenderingContext2D, layers : Layer[], time : number) => void){
     drawFunction = drawFunc;
 }
 
@@ -23,7 +33,7 @@ function drawFrame(time : number){
     if(drawFunction){
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.save();
-        drawFunction(ctx, time);
+        drawFunction(ctx, layers, time);
         ctx.restore();
     }
 }
@@ -57,6 +67,10 @@ function updateDimensions(){
     height = window.innerHeight;
     canvas.width = width * pixelRatio;
     canvas.height = height * pixelRatio;
+    for(let layer of layers){
+        layer.cvs.width = canvas.width;
+        layer.cvs.height = canvas.height;
+    }
     ctx.scale(pixelRatio, pixelRatio);
     drawFrame(performance.now());
 }

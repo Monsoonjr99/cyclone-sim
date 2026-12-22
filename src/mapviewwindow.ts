@@ -197,7 +197,7 @@ export function panXY(dx : number, dy : number){
 }
 
 // map rendering
-export function drawMap(ctx : CanvasRenderingContext2D, mapImg : HTMLImageElement){
+export function drawMap(ctx : CanvasRenderingContext2D, mapImg : HTMLImageElement | HTMLCanvasElement){
     const box = viewBox();
     const imgX = (longitude : number)=>(longitude + LONGITUDE_MAX) / (2 * LONGITUDE_MAX) * mapImg.width;
     const imgY = (latitude : number)=>(LATITUDE_MAX - latitude) / (2 * LATITUDE_MAX) * mapImg.height;

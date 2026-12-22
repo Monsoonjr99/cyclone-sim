@@ -1,5 +1,5 @@
 import * as canvas from "./canvas";
-import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors } from "./drawing";
+import { anchorStormIconRotation, drawStormIcon, drawTrack, pruneStormIconAnchors, drawColoredSquareGrid } from "./drawing";
 import * as viewer from "./mapviewwindow";
 import { tickToFormattedDate } from "./simtime";
 import { loadWorld, world, EntityID, World } from './world';
@@ -44,18 +44,38 @@ let running = false;
 let viewTick = 0;
 let lastUpdate = 0;
 let speedSetting = 0;
+let mapLayerEnabled = false;
 let clock = <HTMLDivElement>document.querySelector('#clock');
 const TEST_START_YEAR = 2027;
 const BASE_TICK_DELAY = 30; // real time milliseconds per simulated tick at default speed (has no bearing on rendering framerate)
 
 
-canvas.setDraw((ctx, time)=>{
+canvas.setDraw((ctx, layers, time)=>{
     ctx.fillStyle = '#0A379B';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if(world){
         viewer.drawMap(ctx, world.displayMap);
         const mousePos = canvas.getMousePos();
         const mouseCoord = viewer.canvasToMapCoordinate(mousePos.x, mousePos.y);
+
+        // map layer render test
+        const mapLayer = layers[0];
+        if(mapLayer && mapLayerEnabled){
+            mapLayer.ctx.clearRect(0, 0, mapLayer.cvs.width, mapLayer.cvs.height);
+            viewer.drawMap(mapLayer.ctx, world.mapLayerOceanMask);
+            mapLayer.ctx.globalCompositeOperation = "source-atop";
+            const cellSizeGeo = viewer.zoomAmt() < 0.1 ? 0.5 : viewer.zoomAmt() < 0.25 ? 1.25 : viewer.zoomAmt() < 0.5 ? 2.5 : 5;
+            const gridParams = viewer.getGridParams(cellSizeGeo);
+            const SSTGridColors: string[] = [];
+            for(let i = 0; i < gridParams.cols * gridParams.rows; i++){
+                const lat = gridParams.NWCellCenter.latitude - cellSizeGeo * Math.floor(i / gridParams.cols);
+                const long = gridParams.NWCellCenter.longitude + cellSizeGeo * (i % gridParams.cols);
+                SSTGridColors.push(world.fakeSSTMapLayerDisplay(lat, long, viewTick));
+            }
+            drawColoredSquareGrid(mapLayer.ctx, gridParams.topLeftXY.x, gridParams.topLeftXY.y, gridParams.cellSizeCanvas, gridParams.cols, SSTGridColors);
+            ctx.drawImage(mapLayer.cvs, 0, 0);
+            mapLayer.ctx.globalCompositeOperation = "source-over";
+        }
 
         function getSymbol(wind: number){
             let val = 'D';
@@ -296,6 +316,16 @@ function togglePause(){
     }
 }
 
+function toggleMapLayer(){
+    if(mapLayerEnabled){
+        mapLayerEnabled = false;
+        toggleMapLayerButton.innerText = "Enable Map Layer";
+    }else{
+        mapLayerEnabled = true;
+        toggleMapLayerButton.innerText = "Disable Map Layer";
+    }
+}
+
 const runPauseButton = <HTMLButtonElement>document.querySelector('#run-pause-button');
 
 runPauseButton.addEventListener('mouseup', e=>{
@@ -320,6 +350,12 @@ decreaseSpeedButton.addEventListener('mouseup', e=>{
     speedSetting = Math.max(speedSetting - 1, -5);
 });
 
+const toggleMapLayerButton = <HTMLButtonElement>document.querySelector('#map-layer-button');
+
+toggleMapLayerButton.addEventListener('mouseup', e=>{
+    toggleMapLayer();
+});
+
 const debugCmdLine = <HTMLInputElement>document.querySelector('#debug-cmd-line');
 const debugTray = <HTMLDivElement>document.querySelector('#debug-tray');
 const debugTrayOutBox = <HTMLDivElement>document.querySelector('.cmd-line-out');
@@ -334,6 +370,8 @@ document.body.addEventListener('keydown', e=>{
         togglePause();
     }else if(e.code === "KeyA" && world && !running){
         advanceWorldAndFollow(world);
+    }else if(e.code === "KeyE"){
+        toggleMapLayer();
     }else if(e.code === "BracketLeft"){
         speedSetting = Math.max(speedSetting - 1, -5);
     }else if(e.code === "BracketRight"){

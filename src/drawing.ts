@@ -198,7 +198,7 @@ export function drawColoredSquareGrid(ctx: CanvasRenderingContext2D, x: number, 
     ctx.translate(x, y);
     for(let i = 0; i < colorData.length; i++){
         ctx.fillStyle = colorData[i];
-        ctx.fillRect(0, 0, Math.ceil(cellSize), Math.ceil(cellSize));
+        ctx.fillRect(0, 0, Math.ceil(cellSize + 1), Math.ceil(cellSize + 1));
 
         if(i % gridWidth === gridWidth - 1)
             ctx.translate(-cellSize * gridWidth, cellSize);
