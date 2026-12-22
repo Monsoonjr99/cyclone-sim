@@ -1,7 +1,7 @@
 import { WorldState, EntityState, EntityID, EntityAttributeCollection, generateEntityId } from './worldstate';
 import { FakeWorldDef, fakeNameListFetch } from './worlddef';
 import { WorldStateRecord, EntityRecord, EntityAnnotation, EntityRecordConstructorData } from './record';
-import { fakeEvolveTransform, fakeLandDataExtractor } from './transform';
+import { fakeEvolveTransform, fakeLandDataExtractor, fakeSSTField } from './transform';
 import { RAD_TO_DEG, Mut } from '../util';
 
 // Logic for a *worldstep*; that is, advancing the simulation by
@@ -117,7 +117,7 @@ function fakeSpawnRule_Generic(latitude: number, longitude: number){
     return new EntityState(ID, "test-storm", attrs);
 }
 
-function fakeSpawnRule_RandomLocation(worldDef: FakeWorldDef, hem?: number){
+function fakeSpawnRule_RandomLocation(worldDef: FakeWorldDef, tick: number, hem?: number){
     let sanity = 10000;
     let lat: number;
     let long: number;
@@ -130,7 +130,7 @@ function fakeSpawnRule_RandomLocation(worldDef: FakeWorldDef, hem?: number){
             lat = Math.asin(Math.random() * 2 - 1) * RAD_TO_DEG;
         long = Math.random() * 360 - 180;
         sanity--;
-    }while(fakeLandDataExtractor(worldDef, lat, long) > 0 && sanity > 0);
+    }while((fakeLandDataExtractor(worldDef, lat, long) > 0 || fakeSSTField(worldDef, lat, long, tick) < 20) && sanity > 0);
     return fakeSpawnRule_Generic(lat, long);
 }
 
@@ -138,8 +138,8 @@ function fakeSpawnRule(worldDef: FakeWorldDef, tick: number){
     const hemisphereBias = -Math.cos(2 * Math.PI * tick / (24 * 365.25) - Math.PI / 3);
     if(Math.random() < 0.009 + (hemisphereBias + 1) / 2 * 0.004){
         if(Math.random() < 0.5 - hemisphereBias * 0.46)
-            return fakeSpawnRule_RandomLocation(worldDef, 1);
-        return fakeSpawnRule_RandomLocation(worldDef, 0);
+            return fakeSpawnRule_RandomLocation(worldDef, tick, 1);
+        return fakeSpawnRule_RandomLocation(worldDef, tick, 0);
     }else
         return false;
 }
@@ -226,7 +226,7 @@ export function arbitraryUserSpawn(worldState: WorldState, record: WorldStateRec
     if(coords)
         spawnedSystem = fakeSpawnRule_Generic(coords.latitude, coords.longitude);
     else
-        spawnedSystem = fakeSpawnRule_RandomLocation(worldDef);
+        spawnedSystem = fakeSpawnRule_RandomLocation(worldDef, worldState.tick);
 
     const spawnedSystemRecord = doRecordSingleEntity(spawnedSystem, false, worldState.tick, worldState.tick % worldDef.ticksPerSynopticPoint === 0);
     const modifiedWorldState = new WorldState(worldState.tick, [...worldState.entities, spawnedSystem]);
