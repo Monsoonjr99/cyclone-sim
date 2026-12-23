@@ -25,6 +25,8 @@
 // components, particularly custom user-uploads (possibly "data
 // modules"/"datamods") - no clear semantics quite yet
 
+import { zeroPad } from '../util';
+
 // An entity represents a generic active component of a simulation,
 // or anything that exists in a world that updates with the
 // simulation steps at the present moment.
@@ -227,6 +229,15 @@ export function fakeNameListFetch(sh: boolean){
         return list_S[(latestNameIndex_S++) % list_S.length];
 
     return list_N[(latestNameIndex_N++) % list_N.length];
+}
+
+let numeralCounterN = 0;
+let numeralCounterS = 0;
+export function fakeNumeralFetch(sh: boolean){
+    if(sh)
+        return `${zeroPad(((numeralCounterS++) % 99) + 1, 2)}S`;
+
+    return `${zeroPad(((numeralCounterN++) % 99) + 1, 2)}N`;
 }
 
 

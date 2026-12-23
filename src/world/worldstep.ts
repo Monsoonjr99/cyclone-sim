@@ -1,5 +1,5 @@
 import { WorldState, EntityState, EntityID, EntityAttributeCollection, generateEntityId } from './worldstate';
-import { FakeWorldDef, fakeNameListFetch } from './worlddef';
+import { FakeWorldDef, fakeNameListFetch, fakeNumeralFetch } from './worlddef';
 import { WorldStateRecord, EntityRecord, EntityAnnotation, EntityRecordConstructorData } from './record';
 import { fakeEvolveTransform, fakeLandDataExtractor, fakeSSTField } from './transform';
 import { RAD_TO_DEG, Mut } from '../util';
@@ -172,8 +172,8 @@ function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut
 const fakeRecordableAttrDef = ['latitude', 'longitude', 'wind'];
 
 function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick: number, isSynoptic: boolean, prevEntityRecord?: EntityRecord): EntityRecord{
-    const nameAnnotation = isSynoptic ? (dead ? false : fakeNameAnnotationRule(nextEntityState, tick, prevEntityRecord)) : false;
-    if(isSynoptic || nameAnnotation || dead || !prevEntityRecord){
+    const annotationsToAdd = isSynoptic ? (dead ? false : fakeNameAnnotationRule(nextEntityState, tick, prevEntityRecord)) : false;
+    if(isSynoptic || annotationsToAdd || dead || !prevEntityRecord){
         const nextEntRecData: EntityRecordConstructorData = prevEntityRecord ? {
             appendTo: prevEntityRecord
         } : {
@@ -189,8 +189,8 @@ function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick:
                 attrData[a] = nextEntityState.attributes[a];
             nextEntRecData.attributeData = [attrData];
         }
-        if(nameAnnotation)
-            nextEntRecData.annotations = [nameAnnotation];
+        if(annotationsToAdd)
+            nextEntRecData.annotations = [...annotationsToAdd];
         if(dead)
             nextEntRecData.deathTick = tick;
 
@@ -203,22 +203,39 @@ function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick:
 }
 
 function fakeNameAnnotationRule(nextEntState: EntityState, tick: number, prevEntRec?: EntityRecord){
+    const annotationsToAdd: EntityAnnotation[] = [];
+
+    let existingNumeral = false;
     let existingName: string | false = false;
     if(prevEntRec){
         const fetched = prevEntRec.fetchAnnotationValue('name', tick);
         if(fetched !== null)
             existingName = fetched.toString();
+
+        const fetchedNum = prevEntRec.fetchAnnotationValue('numeral', tick);
+        if(fetchedNum !== null)
+            existingNumeral = true;
+    }
+
+    const hem = nextEntState.attributes.latitude < 0;
+
+    if(!existingNumeral){
+        const numeralToAdd = fakeNumeralFetch(hem);
+        annotationsToAdd.push(new EntityAnnotation('numeral', tick, numeralToAdd));
     }
 
     let nameToAdd: string | false = false;
     if(!existingName && nextEntState.attributes.wind >= 35)
-        nameToAdd = fakeNameListFetch(nextEntState.attributes.latitude < 0);
+        nameToAdd = fakeNameListFetch(hem);
     if(nextEntState.attributes.wind >= 1025 && existingName !== "Collin")
         nameToAdd = "Collin";
     if(nameToAdd)
-        return new EntityAnnotation('name', tick, nameToAdd);
+        annotationsToAdd.push(new EntityAnnotation('name', tick, nameToAdd));
 
-    return false;
+    if(annotationsToAdd.length < 1)
+        return false;
+
+    return annotationsToAdd;
 }
 
 

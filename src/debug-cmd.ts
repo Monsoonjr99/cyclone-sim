@@ -1,4 +1,5 @@
 import { world } from './world';
+import { zeroPad } from './util';
 
 export default function(cmd: string){
     if(/^\//.test(cmd))
@@ -100,7 +101,7 @@ Commands.nuke = function(args: Token[]){
     if(nukeResult === null)
         return "Nuked 0 storms";
 
-    return `Nuked storm #${nukeResult.numeral !== undefined ? nukeResult.numeral.toString().padStart(3, "0") : "NULL"}${nukeResult.name !== null ? " (\"" + nukeResult.name + "\")" : ""} by ${Math.round(nukeAmt)} kt`;
+    return `Nuked storm ${nukeResult.name !== null ? '"' + nukeResult.name + '" ' : ""}(Entity_${zeroPad(nukeResult.id, 3)}) by ${Math.round(nukeAmt)} kt`;
 }
 
 Commands.clear = function(args: Token[]){

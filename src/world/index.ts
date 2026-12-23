@@ -111,11 +111,12 @@ export async function loadWorld(){
                     let found: EntityState | undefined;
                     for(let s of this.entities('test-storm')){
                         const name = this.getEntityRecordById(s.id)?.fetchAnnotationValue('name', this.tick) ?? undefined;
-                        const numeral = s.attributes.numeral;
+                        const numeral = this.getEntityRecordById(s.id)?.fetchAnnotationValue('numeral', this.tick) ?? undefined;
                         if(
                            quoted ? (
                                (name !== undefined && name.toString() === seek) ||
-                               (numeral !== undefined && zeroPad(numeral, 3) === seek)
+                               (numeral !== undefined && numeral.toString() === seek) ||
+                               (`Entity_${zeroPad(s.id, 3)}` === seek)
                            ) :
                            (name !== undefined && name.toString().toLowerCase() === seek.toLowerCase())
                           )
@@ -128,13 +129,13 @@ export async function loadWorld(){
                 }else
                     target = worldState.entities[Math.floor(Math.random()*worldState.entities.length)];
 
-                const numeral = target.attributes.numeral;
+                const numeral = mainRecord.entityRecordsById[target.id]?.fetchAnnotationValue('numeral', this.tick);
                 const name = mainRecord.entityRecordsById[target.id]?.fetchAnnotationValue('name', this.tick);
                 let mutAttrs: Mut<EntityAttributeCollection> = Object.assign(Object.create(null), target.attributes);
                 mutAttrs.mountainShredded = 0;
                 mutAttrs.wind += nukeAmt;
                 ({state: worldState, record: mainRecord} = arbitraryUserEntityMod(worldState, mainRecord, worldDef, target.id, mutAttrs));
-                return {numeral, name};
+                return {id: target.id, name: name ?? numeral};
             }else
                 return null;
         },

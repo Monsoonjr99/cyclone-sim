@@ -142,12 +142,13 @@ canvas.setDraw((ctx, layers, time)=>{
             const color = colorScale[symbol];
             const desLabel = (()=>{
                 const nameAnnotation = world.getEntityRecordById(entity.id)?.fetchAnnotationValue('name', world.tick);
+                const numAnnotation = world.getEntityRecordById(entity.id)?.fetchAnnotationValue('numeral', world.tick);
                 if(nameAnnotation !== null && nameAnnotation !== undefined)
                     return nameAnnotation.toString();
-                else if(attributes.numeral !== undefined)
-                    return zeroPad(attributes.numeral, 3);
+                else if(numAnnotation !== null && numAnnotation !== undefined)
+                    return numAnnotation.toString();
                 else
-                    return "";
+                    return `Entity_${zeroPad(entity.id, 3)}`;
             })();
             for(let c of coords){
                 drawStormIcon(ctx, c.x, c.y, iconSize(), {
