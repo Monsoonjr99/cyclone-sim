@@ -111,8 +111,7 @@ function fakeSpawnRule_Generic(latitude: number, longitude: number){
         sh: Number(latitude < 0),
         wind: 25 + Math.random() * 15,
         motionX: 12 * Math.cos(dir),
-        motionY: 12 * Math.sin(dir),
-        numeral: ID
+        motionY: 12 * Math.sin(dir)
     };
     return new EntityState(ID, "test-storm", attrs);
 }
