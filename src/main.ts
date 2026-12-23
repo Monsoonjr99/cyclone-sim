@@ -317,13 +317,19 @@ function togglePause(){
     }
 }
 
+const antiPanel = <HTMLDivElement>document.querySelector('.anti-panel');
+
 function toggleMapLayer(){
     if(mapLayerEnabled){
         mapLayerEnabled = false;
         toggleMapLayerButton.innerText = "Enable Map Layer";
+        if(antiPanel.classList.contains("darkened-text"))
+            antiPanel.classList.remove("darkened-text");
     }else{
         mapLayerEnabled = true;
         toggleMapLayerButton.innerText = "Disable Map Layer";
+        if(!antiPanel.classList.contains("darkened-text"))
+            antiPanel.classList.add("darkened-text");
     }
 }
 

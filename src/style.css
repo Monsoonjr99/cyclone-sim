@@ -179,6 +179,14 @@ a:hover{
     color: black;
 }
 
+.darkened-text #clock{
+    color: black;
+}
+
+.darkened-text .version-str{
+    color: black;
+}
+
 
 
 
