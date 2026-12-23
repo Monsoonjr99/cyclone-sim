@@ -172,7 +172,7 @@ function doRecord(prevState: WorldState, prevRecord: WorldStateRecord, evolveOut
 const fakeRecordableAttrDef = ['latitude', 'longitude', 'wind'];
 
 function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick: number, isSynoptic: boolean, prevEntityRecord?: EntityRecord): EntityRecord{
-    const nameAnnotation = dead ? false : fakeNameAnnotationRule(nextEntityState, tick, prevEntityRecord);
+    const nameAnnotation = isSynoptic ? (dead ? false : fakeNameAnnotationRule(nextEntityState, tick, prevEntityRecord)) : false;
     if(isSynoptic || nameAnnotation || dead || !prevEntityRecord){
         const nextEntRecData: EntityRecordConstructorData = prevEntityRecord ? {
             appendTo: prevEntityRecord
@@ -192,7 +192,9 @@ function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick:
         if(nameAnnotation)
             nextEntRecData.annotations = [nameAnnotation];
         if(dead)
-            nextEntRecData.deathTick = nextEntRecData.untilTick = tick;
+            nextEntRecData.deathTick = tick;
+
+        nextEntRecData.untilTick = tick;
 
         return new EntityRecord(nextEntRecData);
     }

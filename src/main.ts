@@ -137,7 +137,8 @@ canvas.setDraw((ctx, layers, time)=>{
         for(let entity of world.entities()){
             const attributes = entity.attributes;
             const coords = viewer.mapToCanvasCoordinates(attributes.latitude, attributes.longitude, 1.5);
-            const symbol = getSymbol(attributes.wind);
+            const synopticWind = world.getEntityRecordById(entity.id)?.fetchAttributeRecord(world.tick)?.wind ?? attributes.wind;
+            const symbol = getSymbol(synopticWind);
             const color = colorScale[symbol];
             const desLabel = (()=>{
                 const nameAnnotation = world.getEntityRecordById(entity.id)?.fetchAnnotationValue('name', world.tick);
@@ -152,7 +153,7 @@ canvas.setDraw((ctx, layers, time)=>{
                 drawStormIcon(ctx, c.x, c.y, iconSize(), {
                     shem: Boolean(attributes.sh),
                     rotation: anchorStormIconRotation(entity.id, iconRotationRate(attributes.wind), time),
-                    arms: (attributes.wind < 35) ? 0 : 2,
+                    arms: (synopticWind < 35) ? 0 : 2,
                     fill: color,
                     stroke: selectedStorm === entity.id ? '#FFF' : undefined,
                     classificationSymbol: {

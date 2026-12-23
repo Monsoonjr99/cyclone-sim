@@ -94,14 +94,11 @@ export class EntityRecord{
     // }
 
     tickInRange(tick: number){
-        return tick >= this.fromTick && tick < this.untilTick + SYNOPTIC_POINT_HOURS;
+        return tick >= Math.ceil(this.fromTick / SYNOPTIC_POINT_HOURS) * SYNOPTIC_POINT_HOURS && tick < (Math.floor(this.untilTick / SYNOPTIC_POINT_HOURS) + 1) * SYNOPTIC_POINT_HOURS;
     }
 
-    fetchAttributeRecord(tick: number){
-        if(!this.tickInRange(tick))
-            throw new Error("EntityRecord.fetchAttributeRecord -- query tick not in range");
-
-        return this.attributeRecord[Math.floor((tick - this.fromTick) / SYNOPTIC_POINT_HOURS)];
+    fetchAttributeRecord(tick: number): EntityAttributeCollection | undefined{
+        return this.attributeRecord[Math.floor(tick / SYNOPTIC_POINT_HOURS) - Math.ceil(this.fromTick / SYNOPTIC_POINT_HOURS)];
     }
 
     kill(deathTick: number){
