@@ -9,6 +9,13 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.3.1 (2026-12-23)
+
+* Test storms are now only named and their icons' display category updated on synoptic intervals (6 hours)
+* Clock and version string now dark when test map layer enabled to be more visible
+* Northern and southern hemisphere systems now numbered separately
+    * This decouples displayed numerical designations from internal entity ID
+
 ## Alpha v1.3 (2026-12-22)
 
 * Added map layer rendering
