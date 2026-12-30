@@ -110,14 +110,15 @@ canvas.setDraw((ctx, layers, time)=>{
             if(record){
                 const pathRecord = (()=>{
                     let r: {latitude: number, longitude: number}[] = [];
-                    for(let rec of record.attributeRecord)
+                    for(let [tick, rec] of Object.entries(record.attributeRecord))
                         r.push({latitude: rec.latitude, longitude: rec.longitude});
                     return r;
                 })();
                 const trackPathsOnCanvas = viewer.mapToCanvasPath(pathRecord, 1.5);
                 for(let trackPath of trackPathsOnCanvas){
                     const trackToDraw = trackPath.map((v, j)=>{
-                        const symbol = getSymbol(record.attributeRecord[j].wind);
+                        // const symbol = getSymbol(record.attributeRecord[j].wind);
+                        const symbol = 'S'; // temp
                         const color = colorScale[symbol];
                         return {x: v.x, y: v.y, color};
                     });
@@ -137,7 +138,7 @@ canvas.setDraw((ctx, layers, time)=>{
         for(let entity of world.entities()){
             const attributes = entity.attributes;
             const coords = viewer.mapToCanvasCoordinates(attributes.latitude, attributes.longitude, 1.5);
-            const synopticWind = world.getEntityRecordById(entity.id)?.fetchAttributeRecord(world.tick)?.wind ?? attributes.wind;
+            const synopticWind = world.fetchEntityAttributeRecordById(entity.id, world.tick)?.wind ?? attributes.wind;
             const symbol = getSymbol(synopticWind);
             const color = colorScale[symbol];
             const desLabel = (()=>{

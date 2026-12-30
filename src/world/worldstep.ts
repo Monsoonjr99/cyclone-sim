@@ -186,7 +186,7 @@ function doRecordSingleEntity(nextEntityState: EntityState, dead: boolean, tick:
             const attrData: Mut<EntityAttributeCollection> = {};
             for(let a of fakeRecordableAttrDef)
                 attrData[a] = nextEntityState.attributes[a];
-            nextEntRecData.attributeData = [attrData];
+            nextEntRecData.attributeData = {[tick]: attrData};
         }
         if(annotationsToAdd)
             nextEntRecData.annotations = [...annotationsToAdd];

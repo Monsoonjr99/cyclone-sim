@@ -1,8 +1,6 @@
 import { EntityID, EntityAttributeCollection } from './worldstate';
 import { Mut } from '../util';
 
-const SYNOPTIC_POINT_HOURS = 6;
-
 // Additional data applied to an entity when recording history.
 // This may include designations, sparse recording of otherwise
 // non-recordable attributes, and other general summary data
@@ -21,6 +19,8 @@ export class EntityAnnotation{
     }
 }
 
+type EntityAttributeRecord = {readonly [tick: number]: EntityAttributeCollection};
+
 interface EntityRecordInitData{
     appendTo: undefined;
     id: EntityID;
@@ -29,7 +29,7 @@ interface EntityRecordInitData{
     untilTick?: number;
     spawnTick: number;
     deathTick?: number;
-    attributeData?: EntityAttributeCollection[];
+    attributeData?: EntityAttributeRecord;
     annotations?: EntityAnnotation[];
 };
 
@@ -37,7 +37,7 @@ interface EntityRecordAppendData{
     appendTo: EntityRecord;
     untilTick?: number;
     deathTick?: number;
-    attributeData?: EntityAttributeCollection[];
+    attributeData?: EntityAttributeRecord;
     annotations?: EntityAnnotation[];
 };
 
@@ -61,10 +61,11 @@ export class EntityRecord{
     readonly deathTick: number | false;
     readonly fromTick: number;
     readonly untilTick: number;
-    readonly attributeRecord: readonly EntityAttributeCollection[];
+    readonly attributeRecord: EntityAttributeRecord;
     readonly annotations: readonly EntityAnnotation[];
 
     #annotationFetchCache: {[type: string]: {[tick: number]: string | number | null}};
+    #attributeNonSynopticCache: {synopticInterval: number, values: {[t: number]: boolean}};
 
     constructor(data: EntityRecordConstructorData){
         if(data.appendTo){
@@ -74,7 +75,10 @@ export class EntityRecord{
             this.untilTick = data.untilTick !== undefined ? data.untilTick : data.appendTo.untilTick;
             this.spawnTick = data.appendTo.spawnTick;
             this.deathTick = (data.deathTick !== undefined && data.appendTo.deathTick === false) ? data.deathTick : data.appendTo.deathTick;
-            this.attributeRecord = data.attributeData ? [...data.appendTo.attributeRecord, ...data.attributeData] : [...data.appendTo.attributeRecord];
+            let attrRecord: Mut<EntityAttributeRecord> = Object.assign({}, data.appendTo.attributeRecord);
+            if(data.attributeData)
+                Object.assign(attrRecord, data.attributeData);
+            this.attributeRecord = attrRecord;
             this.annotations = data.annotations ? [...data.appendTo.annotations, ...data.annotations] : [...data.appendTo.annotations];
         }else{
             this.id = data.id;
@@ -83,22 +87,39 @@ export class EntityRecord{
             this.untilTick = data.untilTick !== undefined ? data.untilTick : this.fromTick;
             this.spawnTick = data.spawnTick;
             this.deathTick = data.deathTick !== undefined ? data.deathTick : false;
-            this.attributeRecord = data.attributeData ? [...data.attributeData] : [];
+            let attrRecord: Mut<EntityAttributeRecord> = {};
+            if(data.attributeData)
+                Object.assign(attrRecord, data.attributeData);
+            this.attributeRecord = attrRecord;
             this.annotations = data.annotations ? [...data.annotations] : [];
         }
         this.#annotationFetchCache = {};
+        this.#attributeNonSynopticCache = {synopticInterval: 0, values: {}};
     }
 
-    // get untilTick(){
-    //     return this.fromTick + (this.record.length - 1) * SYNOPTIC_POINT_HOURS;
-    // }
-
-    tickInRange(tick: number){
-        return tick >= Math.ceil(this.fromTick / SYNOPTIC_POINT_HOURS) * SYNOPTIC_POINT_HOURS && tick < (Math.floor(this.untilTick / SYNOPTIC_POINT_HOURS) + 1) * SYNOPTIC_POINT_HOURS;
+    tickInRange(tick: number, synopticInterval: number){
+        return tick >= Math.ceil(this.fromTick / synopticInterval) * synopticInterval && tick < (Math.floor(this.untilTick / synopticInterval) + 1) * synopticInterval;
     }
 
-    fetchAttributeRecord(tick: number): EntityAttributeCollection | undefined{
-        return this.attributeRecord[Math.floor(tick / SYNOPTIC_POINT_HOURS) - Math.ceil(this.fromTick / SYNOPTIC_POINT_HOURS)];
+    fetchAttributeRecord(tick: number, synopticInterval: number): EntityAttributeCollection | undefined{
+        // loop once on first fetch and cache synoptic intervals containing non-synoptic records to avoid unnecessary further looping
+        if(synopticInterval !== this.#attributeNonSynopticCache.synopticInterval){
+            this.#attributeNonSynopticCache = {synopticInterval, values: {}};
+            for(let t of Object.keys(this.attributeRecord)){
+                if(Number(t) % synopticInterval !== 0)
+                    this.#attributeNonSynopticCache.values[Math.floor(Number(t) / synopticInterval) * synopticInterval] = true;
+            }
+        }
+
+        const lastSynopticTick = Math.floor(tick / synopticInterval) * synopticInterval;
+        if(this.#attributeNonSynopticCache.values[lastSynopticTick]){
+            for(let i = tick; i >= lastSynopticTick; i--){
+                if(this.attributeRecord[i] !== undefined)
+                    return this.attributeRecord[i];
+            }
+            return undefined;
+        }else
+            return this.attributeRecord[lastSynopticTick];
     }
 
     kill(deathTick: number){

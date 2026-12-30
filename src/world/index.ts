@@ -47,6 +47,7 @@ export async function loadWorld(){
         ctx.putImageData(maskData, 0, 0);
     }
 
+    // some of the members here can be considered temporary for testing purposes, particularly while `main` is handling display representations which should ultimately be defined in `world`
     const world_ = {
         get displayMap(){
             return worldDef.displayMap;
@@ -86,6 +87,10 @@ export async function loadWorld(){
 
         getEntityRecordById(id: EntityID): EntityRecord | undefined{
             return mainRecord.entityRecordsById[id];
+        },
+
+        fetchEntityAttributeRecordById(id: EntityID, tick: number){
+            return mainRecord.entityRecordsById[id]?.fetchAttributeRecord(tick, worldDef.ticksPerSynopticPoint);
         },
 
         userSpawn(latitude?: number, longitude?: number){
