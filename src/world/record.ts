@@ -65,7 +65,7 @@ export class EntityRecord{
     readonly annotations: readonly EntityAnnotation[];
 
     #annotationFetchCache: {[type: string]: {[tick: number]: string | number | null}};
-    #attributeNonSynopticCache: {synopticInterval: number, values: {[t: number]: boolean}};
+    #attributeFetchCache: {[tick: number]: EntityAttributeCollection | undefined};
 
     constructor(data: EntityRecordConstructorData){
         if(data.appendTo){
@@ -94,32 +94,26 @@ export class EntityRecord{
             this.annotations = data.annotations ? [...data.annotations] : [];
         }
         this.#annotationFetchCache = {};
-        this.#attributeNonSynopticCache = {synopticInterval: 0, values: {}};
+        this.#attributeFetchCache = {};
     }
 
-    tickInRange(tick: number, synopticInterval: number){
-        return tick >= Math.ceil(this.fromTick / synopticInterval) * synopticInterval && tick < (Math.floor(this.untilTick / synopticInterval) + 1) * synopticInterval;
+    tickInRange(tick: number){
+        return tick >= this.fromTick && tick <= this.untilTick;
     }
 
-    fetchAttributeRecord(tick: number, synopticInterval: number): EntityAttributeCollection | undefined{
-        // loop once on first fetch and cache synoptic intervals containing non-synoptic records to avoid unnecessary further looping
-        if(synopticInterval !== this.#attributeNonSynopticCache.synopticInterval){
-            this.#attributeNonSynopticCache = {synopticInterval, values: {}};
-            for(let t of Object.keys(this.attributeRecord)){
-                if(Number(t) % synopticInterval !== 0)
-                    this.#attributeNonSynopticCache.values[Math.floor(Number(t) / synopticInterval) * synopticInterval] = true;
+    fetchAttributeRecord(tick: number): EntityAttributeCollection | undefined{
+        if(Object.hasOwn(this.#attributeFetchCache, tick))
+            return this.#attributeFetchCache[tick];
+
+        let found: EntityAttributeCollection | undefined = undefined;
+        for(let i = tick; i >= this.fromTick; i--){
+            if(this.attributeRecord[i]){
+                found = this.attributeRecord[i];
+                break;
             }
         }
-
-        const lastSynopticTick = Math.floor(tick / synopticInterval) * synopticInterval;
-        if(this.#attributeNonSynopticCache.values[lastSynopticTick]){
-            for(let i = tick; i >= lastSynopticTick; i--){
-                if(this.attributeRecord[i] !== undefined)
-                    return this.attributeRecord[i];
-            }
-            return undefined;
-        }else
-            return this.attributeRecord[lastSynopticTick];
+        this.#attributeFetchCache[tick] = found;
+        return found;
     }
 
     kill(deathTick: number){

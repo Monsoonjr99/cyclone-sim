@@ -90,7 +90,7 @@ export async function loadWorld(){
         },
 
         fetchEntityAttributeRecordById(id: EntityID, tick: number){
-            return mainRecord.entityRecordsById[id]?.fetchAttributeRecord(tick, worldDef.ticksPerSynopticPoint);
+            return mainRecord.entityRecordsById[id]?.fetchAttributeRecord(tick);
         },
 
         userSpawn(latitude?: number, longitude?: number){
