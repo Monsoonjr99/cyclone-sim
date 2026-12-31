@@ -9,6 +9,10 @@ This changelog covers alpha/beta stages for the new edition of Cyclone Simulator
 
 # Changelog
 
+## Alpha v1.3.2 (2026-12-31)
+
+* Fixed bug where use of `/nuke` on synoptic hour ticks incorrectly updated entity records, appearing visibly as delays in storm icon category changes while the simulation is running
+
 ## Alpha v1.3.1 (2026-12-23)
 
 * Test storms are now only named and their icons' display category updated on synoptic intervals (6 hours)
