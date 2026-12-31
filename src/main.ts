@@ -108,17 +108,16 @@ canvas.setDraw((ctx, layers, time)=>{
         function drawTestStormTrack(testStorm: EntityID, world: World){
             const record = world.getEntityRecordById(testStorm);
             if(record){
-                const pathRecord = (()=>{
-                    let r: {latitude: number, longitude: number}[] = [];
-                    for(let [tick, rec] of Object.entries(record.attributeRecord))
-                        r.push({latitude: rec.latitude, longitude: rec.longitude});
-                    return r;
-                })();
+                const windRecord: number[] = [];
+                const pathRecord: {latitude: number, longitude: number}[] = [];
+                for(let rec of Object.values(record.attributeRecord)){
+                    pathRecord.push({latitude: rec.latitude, longitude: rec.longitude});
+                    windRecord.push(rec.wind);
+                }
                 const trackPathsOnCanvas = viewer.mapToCanvasPath(pathRecord, 1.5);
                 for(let trackPath of trackPathsOnCanvas){
                     const trackToDraw = trackPath.map((v, j)=>{
-                        // const symbol = getSymbol(record.attributeRecord[j].wind);
-                        const symbol = 'S'; // temp
+                        const symbol = getSymbol(windRecord[j]);
                         const color = colorScale[symbol];
                         return {x: v.x, y: v.y, color};
                     });
